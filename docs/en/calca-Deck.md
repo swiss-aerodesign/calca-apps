@@ -1,0 +1,106 @@
+# calca-Deck
+
+[← All apps](../../README.en.md) · [Installation](installation.md) · [Deutsch](../de/calca-Deck.md)
+
+**Version v-3.7**
+
+Full-screen display for the calca programs. For DS/DC-24 and DS/DC-24 II only.
+
+calca-Deck shows the values of several calca apps together on the whole display: drive, receiver power supply, signal, speed and altitude. It calculates nothing itself but takes the values from the running calca apps. These therefore have to be installed and set up.
+
+> **Important:** calca-Deck needs current versions of the other apps: calca-Elec v-8.1 or later, calca-Plus v-6.5 or later, calca-Fuel v-2.2 or later, calca-Box v-3.2 or later, calca-Peak v-1.9 or later, calca-Speed v-1.3 or later and calca-Log v-2.1 or later. With older versions some of the readings are missing. calca-Deck notices that an app has stopped with calca-Elec v-8.2 or later, calca-Plus v-6.8 or later, calca-Fuel v-2.3 or later, calca-Box v-3.5 or later, calca-Peak v-2.0 or later, calca-Speed v-1.5 or later and calca-Log v-2.1 or later.
+
+The code of calca-Deck was created entirely with AI (Claude by Anthropic) to my specifications and tested by me.
+
+## Download
+
+| Download | Description | File type |
+|---|---|---|
+| [calca-Deck](https://github.com/swiss-aerodesign/calca-apps/raw/main/downloads/calca-Deck.zip) | Full-screen display for DS/DC-24 and 24 II | compressed .lc file |
+| [calca-Deck Lua](../../calca-Deck/calca-Deck.lua) | Lua script for viewing or editing | uncompressed .lua file |
+
+## Quick Installation
+
+- Installation as with all calca programs
+- First set up the calca apps whose values are to be shown
+- Open calca-Deck in the main menu and select the variant that fits the model
+- Create the telemetry window «calca-Deck»; it takes up the whole display
+- If required, create the second window «calca-Deck Statistics»
+
+## Variants
+
+The variant is selected per model in the menu. Its name states the type of drive and the calca apps whose values are shown.
+
+| No. | Variant | Shows |
+|---|---|---|
+| 1 | Simple | transmitter values only: for models without telemetry and without a drive, for example slope gliders |
+| 2 | Electric: Elec | drive from calca-Elec |
+| 3 | Electric: Plus | drive from calca-Plus |
+| 4 | Electric: Elec, Peak | plus the altitude from calca-Peak |
+| 5 | Electric: Plus, Peak | plus the altitude from calca-Peak |
+| 6 | Electric: Plus, Box | plus the power supply from calca-Box |
+| 7 | Electric: Plus, Box, Peak | power supply and altitude |
+| 8 | Electric: Plus, Box, Peak, Spd | power supply, altitude and the speed from calca-Speed |
+| 9 | Electric: Plus, Box, Log | power supply and the measured temperature from calca-Log, for flights with the logger |
+| 10 | Turbine: Fuel | turbine from calca-Fuel |
+| 11 | Turbine: Fuel, Box | plus the power supply from calca-Box |
+| 12 | Turbine: Fuel, Box, Spd | power supply and speed |
+| 13 | Piston: Fuel | petrol or methanol engine from calca-Fuel |
+| 14 | Piston: Fuel, Box | plus the power supply from calca-Box |
+| 15 | Piston: Fuel, Box, Engine | plus RPM and temperatures |
+| 16 | Piston: Fuel, Engine | RPM and temperatures, without calca-Box |
+
+«Engine» is not a calca program. The RPM and up to four temperatures come straight from telemetry; the sensors are assigned in the menu.
+
+## Layout of the display
+
+| Area | Contents |
+|---|---|
+| Top&nbsp;left | The drive. An instrument like a fuel gauge shows the remaining capacity or tank contents as a percentage (red, orange, green). Next to it is a bar for the current or the fuel flow; it is grey as long as the drive is secured. With «Simple» the flight time is shown here. |
+| Top&nbsp;right | Model name and receiver system: the receiver voltage with its lowest value. Variants with Box show the two batteries and the total current from calca-Box here, «Fuel, Engine» shows RPM and temperatures. |
+| Bottom&nbsp;left | Signal: the antenna values, with the Q values in small print below |
+| Bottom&nbsp;centre | Speed from calca-Speed, with «Plus, Box, Log» the measured temperature from calca-Log, otherwise acceleration or model time |
+| Bottom&nbsp;right | Altitude from calca-Peak with the flags Alt, Var and DR, otherwise acceleration or transmitter battery |
+
+With «Fuel, Box, Engine» the Box is at the top right, so the RPM is shown bottom centre and the temperatures bottom right.
+
+For calca-Elec and calca-Plus the top left also shows the number and capacity of the selected battery, the remaining mAh and the present current. calca-Plus adds the resting voltage with a bar of its own, the C-value and the battery temperature. For calca-Fuel it is the tank number, the engine type, the remaining amount and the fuel flow.
+
+The flags are the same as in the apps themselves: S or R for secured or armed, M for «Multiple flights», and the crossed-out loudspeaker symbol when the alarms are muted.
+
+If one of the apps is not running or has stopped (for example after an error message), its cell shows the name of the app with the note «not running» after about three seconds, instead of the last values. If calca-Box delivers no voltage for a battery (receiver off), «---» is shown there. The speed shows «---» as long as no sensor is selected in calca-Speed; if the alarms of calca-Speed are switched off, the title of the cell says «alarm off».
+
+### Signal
+
+The Signal cell shows the antenna values of the receivers; with two receivers they are separated by a bar. These are the transmitter's raw values: two-digit numbers, higher is better. They are graded more finely than Jeti's own A1 and A2 display from 0 to 9. calca-Deck smooths them for the display so that the numbers stay steady. The signal quality Q of each receiver is shown in small print below.
+
+### Acceleration
+
+If the model carries a GPS logger or an Assist receiver, calca-Deck shows the acceleration whenever a cell at the bottom right or centre is free. Below the present value are the lowest and the highest value of the flight. The source is found automatically, but it can also be fixed or switched off in the menu.
+
+### Logger
+
+In the variant «Plus, Box, Log» the bottom centre shows the temperature that calca-Log measures with its own sensor. Below it is the state of the recording: «REC» with the elapsed time, «Log armed» (battery selected, recording starts when the drive is armed), «Log not armed» or «Log ERROR». If calca-Log is not running, the cell shows a note.
+
+### Model time
+
+The model time is the «Model Time» from the transmitter's system menu. calca-Deck reads it from the model file at power-on; it does not keep running during the flight.
+
+## Statistics
+
+The second window «calca-Deck Statistics» is for reviewing the flight afterwards. There is one row per value: on the left the label with the highest and the lowest value, on the right the course during the flight. Shown are the drive (current or fuel flow), the antenna values and the total current of the Central Box. Each receiver has a row of its own with both antennas: A1 blue, A2 yellow. The curves show the mean value. The muted band behind them reaches up to the peaks for the drive and the Box, and down to the lowest value for the antennas. A mark on the baseline shows each minute. The review remains until the next flight begins.
+
+calca-Deck detects by itself when the model is flying. With a drive the flight begins when the current or the fuel flow stays above 40 % of the full-throttle value for two seconds, and ends when the drive is secured or shut down. In the variant «Simple» the antenna values count: the flight begins as soon as the weakest value stays below 30 for one second, and ends when it has not dropped below 30 for 60 seconds. There the review therefore begins a little after take-off.
+
+If the drive app has no safety switch, the flight ends as with «Simple» by the antenna values; in addition the throttle has to stay at idle (10 % at most) during these 60 seconds. In all variants the flight also ends when no receiver has been connected for 30 seconds. The waiting time does not count as flight: flight time, extreme values and curves reach up to its beginning. Readings taken without a connection to the receiver do not count towards the extreme values; the gap remains visible in the curve.
+
+## Settings
+
+| Title | Description |
+|---|---|
+| Variant | See above. It is stored per model. |
+| ENGINE | Only for variants with Engine: sensors for RPM and for up to four temperatures |
+| Acceleration | Source: «Automatic» (GPS logger, otherwise Assist), «Off» or a specific telemetry value |
+| STOPWATCH | Controls for start/stop and for resetting the flight time. The reset also clears the minimum values. |
+| Display background | Black or white |
+| Demo values (test) | Shows sample values so that the display can be judged without a model |

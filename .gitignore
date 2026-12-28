@@ -1,0 +1,12 @@
+# Erzeugte Pakete und Windows-Dateien
+*.zip
+desktop.ini
+Thumbs.db
+*.old
+
+# Flugdaten von calca-Log (Messdaten, kein Code)
+Logs/
+*.csv
+
+# Die Download-Pakete (tools/pakete.py) gehoeren ins Repository
+!downloads/*.zip

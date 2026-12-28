@@ -1,0 +1,23 @@
+{
+  "default":"en",
+  "en":{
+		"appName":"calca-Water",
+		"cycle":"Cycles:",
+		"pushB":"Pushbutton",
+		"amount":"Amounts",
+		"buttonWater":"Water Cycle",
+		"buttonTest":"Water Test",
+		"total":"Total Quantity mL",
+		"portion":"Portion mL"
+  },
+  "de":{
+		"appName":"calca-Water",
+		"cycle":"Zyklen",
+		"pushB":"Druckknopf",
+		"amount":"Mengen",
+		"buttonWater":"Wasserschalter",
+		"buttonTest":"Testschalter",
+		"total":"Gesamtmenge mL",
+		"portion":"Portion mL"
+  }
+}

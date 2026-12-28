@@ -1,0 +1,5 @@
+# Dateien byte-genau speichern (keine Umwandlung der Zeilenenden),
+# damit sie unveraendert auf den Sender kopiert werden koennen.
+* -text
+*.lc binary
+*.wav binary

@@ -1,0 +1,106 @@
+# calca-Deck
+
+[← Alle Apps](../../README.md) · [Installation](installation.md) · [English](../en/calca-Deck.md)
+
+**Version v-3.7**
+
+Vollbild-Anzeige für die calca-Programme. Nur für DS/DC-24 und DS/DC-24 II.
+
+calca-Deck zeigt die Werte mehrerer calca-Apps zusammen auf dem ganzen Display: Antrieb, Stromversorgung der Empfangsanlage, Signal, Geschwindigkeit und Höhe. Es rechnet dabei nichts selbst, sondern übernimmt die Werte der laufenden calca-Apps. Diese müssen deshalb installiert und eingerichtet sein.
+
+> **Wichtig:** calca-Deck braucht aktuelle Versionen der anderen Apps: calca-Elec ab v-8.1, calca-Plus ab v-6.5, calca-Fuel ab v-2.2, calca-Box ab v-3.2, calca-Peak ab v-1.9, calca-Speed ab v-1.3 und calca-Log ab v-2.1. Mit älteren Versionen fehlen einzelne Anzeigen. Dass eine App stehengeblieben ist, erkennt calca-Deck bei calca-Elec ab v-8.2, calca-Plus ab v-6.8, calca-Fuel ab v-2.3, calca-Box ab v-3.5, calca-Peak ab v-2.0, calca-Speed ab v-1.5 und calca-Log ab v-2.1.
+
+Der Code von calca-Deck wurde nach meinen Vorgaben vollständig mit KI erstellt (Claude von Anthropic) und von mir getestet.
+
+## Download
+
+| Download | Beschreibung | Dateityp |
+|---|---|---|
+| [calca-Deck](https://github.com/swiss-aerodesign/calca-apps/raw/main/downloads/calca-Deck.zip) | Vollbild-Anzeige für DS/DC-24 und 24 II | komprimierte .lc Datei |
+| [calca-Deck Lua](../../calca-Deck/calca-Deck.lua) | Lua Script zur Ansicht oder Bearbeitung | unkomprimierte .lua Datei |
+
+## Schnellinstallation
+
+- Installation wie bei allen calca Programmen
+- Zuerst die calca-Apps einrichten, deren Werte angezeigt werden sollen
+- calca-Deck im Hauptmenu aufrufen und die Variante wählen, die zum Modell passt
+- Telemetriefenster «calca-Deck» erstellen, es belegt das ganze Display
+- Bei Bedarf das zweite Fenster «calca-Deck Statistics» erstellen
+
+## Varianten
+
+Die Variante wird pro Modell im Menü gewählt. Ihr Name nennt den Typ des Antriebs und die calca-Apps, deren Werte gezeigt werden.
+
+| Nr. | Variante | Zeigt |
+|---|---|---|
+| 1 | Simple | nur Werte des Senders: für Modelle ohne Telemetrie und ohne Antrieb, zum Beispiel Segler am Hang |
+| 2 | Elektro: Elec | Antrieb aus calca-Elec |
+| 3 | Elektro: Plus | Antrieb aus calca-Plus |
+| 4 | Elektro: Elec, Peak | dazu die Höhe aus calca-Peak |
+| 5 | Elektro: Plus, Peak | dazu die Höhe aus calca-Peak |
+| 6 | Elektro: Plus, Box | dazu die Stromversorgung aus calca-Box |
+| 7 | Elektro: Plus, Box, Peak | Stromversorgung und Höhe |
+| 8 | Elektro: Plus, Box, Peak, Spd | Stromversorgung, Höhe und Geschwindigkeit aus calca-Speed |
+| 9 | Elektro: Plus, Box, Log | Stromversorgung und die gemessene Temperatur aus calca-Log, für Flüge mit dem Logger |
+| 10 | Turbine: Fuel | Turbine aus calca-Fuel |
+| 11 | Turbine: Fuel, Box | dazu die Stromversorgung aus calca-Box |
+| 12 | Turbine: Fuel, Box, Spd | Stromversorgung und Geschwindigkeit |
+| 13 | Verbrenner: Fuel | Benzin- oder Methanolmotor aus calca-Fuel |
+| 14 | Verbrenner: Fuel, Box | dazu die Stromversorgung aus calca-Box |
+| 15 | Verbrenner: Fuel, Box, Engine | dazu Drehzahl und Temperaturen |
+| 16 | Verbrenner: Fuel, Engine | Drehzahl und Temperaturen, ohne calca-Box |
+
+«Engine» ist kein calca-Programm. Die Drehzahl und bis zu vier Temperaturen kommen direkt aus der Telemetrie, die Sensoren werden im Menü zugewiesen.
+
+## Aufbau der Anzeige
+
+| Bereich | Inhalt |
+|---|---|
+| Oben&nbsp;links | Der Antrieb. Ein Instrument wie eine Tankanzeige zeigt die Restkapazität bzw. den Tankinhalt in Prozent (rot, orange, grün). Daneben steht ein Balken für den Strom bzw. den Fuel Flow; er ist grau, solange der Antrieb gesichert ist. Bei «Simple» steht hier die Flugzeit. |
+| Oben&nbsp;rechts | Modellname und Empfangsanlage: die Empfängerspannung mit ihrem tiefsten Wert. Bei Varianten mit Box stehen hier die beiden Akkus und der Gesamtstrom aus calca-Box, bei «Fuel, Engine» Drehzahl und Temperaturen. |
+| Unten&nbsp;links | Signal: die Antennenwerte, darunter klein die Q-Werte |
+| Unten&nbsp;Mitte | Geschwindigkeit aus calca-Speed, bei «Plus, Box, Log» die gemessene Temperatur aus calca-Log, sonst Beschleunigung oder Modellzeit |
+| Unten&nbsp;rechts | Höhe aus calca-Peak mit den Markierungen Alt, Var und DR, sonst Beschleunigung oder Senderakku |
+
+Bei «Fuel, Box, Engine» ist oben rechts die Box, deshalb stehen dort unten in der Mitte die Drehzahl und rechts die Temperaturen.
+
+Bei calca-Elec und calca-Plus stehen oben links zusätzlich die Nummer und die Kapazität des gewählten Akkus, die verbleibenden mAh und der aktuelle Strom. Bei calca-Plus kommen die Ruhespannung mit einem eigenen Balken, der C-Wert und die Akkutemperatur dazu. Bei calca-Fuel sind es die Tanknummer, der Triebwerkstyp, die verbleibende Menge und der Fuel Flow.
+
+Die Markierungen sind dieselben wie in den Apps selbst: S oder R für gesichert oder scharf, M für «Mehrere Flüge» und das durchgestrichene Lautsprechersymbol, wenn die Alarme stumm sind.
+
+Läuft eine der Apps nicht oder bleibt sie stehen (zum Beispiel nach einer Fehlermeldung), steht in ihrem Feld nach etwa drei Sekunden der Name der App mit dem Hinweis «läuft nicht» statt der letzten Werte. Liefert calca-Box für einen Akku keine Spannung (Empfänger aus), steht dort «---». Bei der Geschwindigkeit steht «---», solange in calca-Speed kein Sensor gewählt ist; sind die Alarme von calca-Speed ausgeschaltet, steht im Titel des Feldes «Alarm aus».
+
+### Signal
+
+Im Feld Signal stehen die Antennenwerte der Empfänger, bei zwei Empfängern getrennt durch einen Strich. Es sind die Rohwerte des Senders: zweistellige Zahlen, höher ist besser. Sie sind feiner gestuft als die Jeti-Anzeige A1 und A2 von 0 bis 9. calca-Deck glättet sie für die Anzeige, damit die Zahlen ruhig stehen. Klein darunter steht die Signalqualität Q jedes Empfängers.
+
+### Beschleunigung
+
+Ist im Modell ein GPS-Logger oder ein Assist-Empfänger eingebaut, zeigt calca-Deck die Beschleunigung, wenn unten rechts oder in der Mitte ein Feld frei ist. Unter dem aktuellen Wert stehen der tiefste und der höchste Wert des Fluges. Die Quelle wird selbst gesucht, sie lässt sich im Menü aber auch fest wählen oder ausschalten.
+
+### Logger
+
+In der Variante «Plus, Box, Log» steht unten in der Mitte die Temperatur, die calca-Log mit seinem eigenen Sensor misst. Darunter steht der Zustand der Aufzeichnung: «REC» mit der Laufzeit, «Log armiert» (Akku gewählt, die Aufzeichnung beginnt beim Scharfschalten), «Log nicht armiert» oder «Log FEHLER». Läuft calca-Log nicht, steht im Feld ein Hinweis.
+
+### Modellzeit
+
+Die Modellzeit ist die «Model Time» aus dem System-Menü des Senders. calca-Deck liest sie beim Einschalten aus der Modelldatei, sie läuft während des Fluges nicht weiter.
+
+## Statistics
+
+Das zweite Fenster «calca-Deck Statistics» dient der Auswertung nach dem Flug. Pro Wert gibt es eine Zeile: links stehen das Label sowie der höchste und der tiefste Wert, rechts der Verlauf während des Fluges. Gezeigt werden der Antrieb (Strom bzw. Fuel Flow), die Antennenwerte und der Gesamtstrom der Central Box. Jeder Empfänger hat eine eigene Zeile mit beiden Antennen: A1 blau, A2 gelb. Die Kurven zeigen den Mittelwert. Das gedämpfte Band dahinter reicht beim Antrieb und bei der Box bis zu den Spitzen, bei den Antennen bis zum tiefsten Wert. Auf der Grundlinie steht jede Minute eine Marke. Die Auswertung bleibt stehen, bis der nächste Flug beginnt.
+
+calca-Deck erkennt selbst, wann das Modell fliegt. Mit Antrieb beginnt der Flug, wenn der Strom bzw. der Fuel Flow zwei Sekunden lang über 40 % des Vollgaswerts liegt, und endet, wenn der Antrieb gesichert bzw. abgestellt wird. In der Variante «Simple» zählen die Antennenwerte: Der Flug beginnt, sobald der schwächste Wert eine Sekunde lang unter 30 liegt, und endet, wenn er 60 Sekunden lang nicht mehr darunter war. Die Auswertung beginnt dort also etwas nach dem Start.
+
+Hat die Antriebs-App keinen Sicherheitsschalter, endet der Flug wie bei «Simple» über die Antennenwerte; zusätzlich muss die Drossel in diesen 60 Sekunden im Leerlauf stehen (höchstens 10 %). In allen Varianten endet der Flug ausserdem, wenn 30 Sekunden lang kein Empfänger mehr verbunden ist. Die Wartezeit zählt nicht zum Flug: Flugdauer, Extremwerte und Kurven reichen bis zu ihrem Beginn. Messwerte ohne Verbindung zum Empfänger zählen nicht zu den Extremwerten; in der Kurve bleibt die Lücke sichtbar.
+
+## Einstellungen
+
+| Titel | Beschreibung |
+|---|---|
+| Variante | Siehe oben. Sie wird pro Modell gespeichert. |
+| ENGINE | Nur bei Varianten mit Engine: Sensoren für die Drehzahl und für bis zu vier Temperaturen |
+| Beschleunigung | Quelle: «Automatisch» (GPS-Logger, sonst Assist), «Aus» oder ein bestimmter Telemetriewert |
+| STOPPUHR | Geber für Start/Stopp und für Reset der Flugzeit. Der Reset löscht auch die Minimalwerte. |
+| Display Hintergrund | Schwarz oder Weiss |
+| Demo-Werte (Test) | Zeigt Beispielwerte an, um die Anzeige ohne Modell zu beurteilen |
