@@ -8,6 +8,10 @@ Full-screen display for the calca programs. For DS/DC-24 and DS/DC-24 II only.
 
 calca-Deck shows the values of several calca apps together on the whole display: drive, receiver power supply, signal, speed and altitude. It calculates nothing itself but takes the values from the running calca apps. These therefore have to be installed and set up.
 
+![calca-Deck, variant «Electric: Plus»](../bilder/calca-Deck_Elektro-Plus.png) ![calca-Deck, variant «Electric: Plus, Box, Log»](../bilder/calca-Deck_Elektro-Plus-Box-Log.png)
+
+On the left the variant «Electric: Plus», on the right «Electric: Plus, Box, Log» with two receivers.
+
 > **Important:** calca-Deck needs current versions of the other apps: calca-Elec v-8.1 or later, calca-Plus v-6.5 or later, calca-Fuel v-2.2 or later, calca-Box v-3.2 or later, calca-Peak v-1.9 or later, calca-Speed v-1.3 or later and calca-Log v-2.1 or later. With older versions some of the readings are missing. calca-Deck notices that an app has stopped with calca-Elec v-8.2 or later, calca-Plus v-6.8 or later, calca-Fuel v-2.3 or later, calca-Box v-3.5 or later, calca-Peak v-2.0 or later, calca-Speed v-1.5 or later and calca-Log v-2.1 or later.
 
 The code of calca-Deck was created entirely with AI (Claude by Anthropic) to my specifications and tested by me.
