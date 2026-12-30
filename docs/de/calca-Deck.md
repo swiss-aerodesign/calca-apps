@@ -8,9 +8,9 @@ Vollbild-Anzeige für die calca-Programme. Nur für DS/DC-24 und DS/DC-24 II.
 
 calca-Deck zeigt die Werte mehrerer calca-Apps zusammen auf dem ganzen Display: Antrieb, Stromversorgung der Empfangsanlage, Signal, Geschwindigkeit und Höhe. Es rechnet dabei nichts selbst, sondern übernimmt die Werte der laufenden calca-Apps. Diese müssen deshalb installiert und eingerichtet sein.
 
-![calca-Deck, Variante «Elektro: Plus»](../bilder/calca-Deck_Elektro-Plus.png) ![calca-Deck, Variante «Elektro: Plus, Box, Log»](../bilder/calca-Deck_Elektro-Plus-Box-Log.png)
+![calca-Deck, Variante «Turbine: Fuel, Box, Spd»](../bilder/calca-Deck_Turbine-Fuel-Box-Spd.png) ![calca-Deck, Variante «Elektro: Plus»](../bilder/calca-Deck_Elektro-Plus.png) ![calca-Deck, Variante «Elektro: Plus, Box, Log»](../bilder/calca-Deck_Elektro-Plus-Box-Log.png)
 
-Links die Variante «Elektro: Plus», rechts «Elektro: Plus, Box, Log» mit zwei Empfängern.
+Der Reihe nach: die Varianten «Turbine: Fuel, Box, Spd» (Turbinenjet mit Beschleunigung unten rechts), «Elektro: Plus» und «Elektro: Plus, Box, Log» mit zwei Empfängern.
 
 > **Wichtig:** calca-Deck braucht aktuelle Versionen der anderen Apps: calca-Elec ab v-8.1, calca-Plus ab v-6.5, calca-Fuel ab v-2.2, calca-Box ab v-3.2, calca-Peak ab v-1.9, calca-Speed ab v-1.3 und calca-Log ab v-2.1. Mit älteren Versionen fehlen einzelne Anzeigen. Dass eine App stehengeblieben ist, erkennt calca-Deck bei calca-Elec ab v-8.2, calca-Plus ab v-6.8, calca-Fuel ab v-2.3, calca-Box ab v-3.5, calca-Peak ab v-2.0, calca-Speed ab v-1.5 und calca-Log ab v-2.1.
 
@@ -94,6 +94,10 @@ Die Modellzeit ist die «Model Time» aus dem System-Menü des Senders. calca-De
 
 Das zweite Fenster «calca-Deck Statistics» dient der Auswertung nach dem Flug. Pro Wert gibt es eine Zeile: links stehen das Label sowie der höchste und der tiefste Wert, rechts der Verlauf während des Fluges. Gezeigt werden der Antrieb (Strom bzw. Fuel Flow), die Antennenwerte und der Gesamtstrom der Central Box. Jeder Empfänger hat eine eigene Zeile mit beiden Antennen: A1 blau, A2 gelb. Die Kurven zeigen den Mittelwert. Das gedämpfte Band dahinter reicht beim Antrieb und bei der Box bis zu den Spitzen, bei den Antennen bis zum tiefsten Wert. Auf der Grundlinie steht jede Minute eine Marke. Die Auswertung bleibt stehen, bis der nächste Flug beginnt.
 
+![calca-Deck Statistics, Elektromodell](../bilder/calca-Deck_Statistics-Elec.png) ![calca-Deck Statistics, Turbinenjet mit Box und zwei Empfängern](../bilder/calca-Deck_Statistics-Fuel-Box.png)
+
+Links ein Elektromodell mit calca-Elec, rechts ein Turbinenjet mit calca-Fuel, calca-Box und zwei Empfängern.
+
 calca-Deck erkennt selbst, wann das Modell fliegt. Mit Antrieb beginnt der Flug, wenn der Strom bzw. der Fuel Flow zwei Sekunden lang über 40 % des Vollgaswerts liegt, und endet, wenn der Antrieb gesichert bzw. abgestellt wird. In der Variante «Simple» zählen die Antennenwerte: Der Flug beginnt, sobald der schwächste Wert eine Sekunde lang unter 30 liegt, und endet, wenn er 60 Sekunden lang nicht mehr darunter war. Die Auswertung beginnt dort also etwas nach dem Start.
 
 Hat die Antriebs-App keinen Sicherheitsschalter, endet der Flug wie bei «Simple» über die Antennenwerte; zusätzlich muss die Drossel in diesen 60 Sekunden im Leerlauf stehen (höchstens 10 %). In allen Varianten endet der Flug ausserdem, wenn 30 Sekunden lang kein Empfänger mehr verbunden ist. Die Wartezeit zählt nicht zum Flug: Flugdauer, Extremwerte und Kurven reichen bis zu ihrem Beginn. Messwerte ohne Verbindung zum Empfänger zählen nicht zu den Extremwerten; in der Kurve bleibt die Lücke sichtbar.
@@ -108,3 +112,7 @@ Hat die Antriebs-App keinen Sicherheitsschalter, endet der Flug wie bei «Simple
 | STOPPUHR | Geber für Start/Stopp und für Reset der Flugzeit. Der Reset löscht auch die Minimalwerte. |
 | Display Hintergrund | Schwarz oder Weiss |
 | Demo-Werte (Test) | Zeigt Beispielwerte an, um die Anzeige ohne Modell zu beurteilen |
+
+![calca-Deck, Menü oben](../bilder/calca-Deck_Menu-1.png) ![calca-Deck, Menü unten](../bilder/calca-Deck_Menu-2.png)
+
+Das Menü von calca-Deck, oberer und unterer Teil.

@@ -8,9 +8,9 @@ Full-screen display for the calca programs. For DS/DC-24 and DS/DC-24 II only.
 
 calca-Deck shows the values of several calca apps together on the whole display: drive, receiver power supply, signal, speed and altitude. It calculates nothing itself but takes the values from the running calca apps. These therefore have to be installed and set up.
 
-![calca-Deck, variant «Electric: Plus»](../bilder/calca-Deck_Elektro-Plus.png) ![calca-Deck, variant «Electric: Plus, Box, Log»](../bilder/calca-Deck_Elektro-Plus-Box-Log.png)
+![calca-Deck, variant «Turbine: Fuel, Box, Spd»](../bilder/calca-Deck_Turbine-Fuel-Box-Spd_en.png) ![calca-Deck, variant «Electric: Plus»](../bilder/calca-Deck_Elektro-Plus.png) ![calca-Deck, variant «Electric: Plus, Box, Log»](../bilder/calca-Deck_Elektro-Plus-Box-Log.png)
 
-On the left the variant «Electric: Plus», on the right «Electric: Plus, Box, Log» with two receivers.
+In order: the variants «Turbine: Fuel, Box, Spd» (turbine jet with the turbine running and the acceleration bottom right), «Electric: Plus» and «Electric: Plus, Box, Log» with two receivers.
 
 > **Important:** calca-Deck needs current versions of the other apps: calca-Elec v-8.1 or later, calca-Plus v-6.5 or later, calca-Fuel v-2.2 or later, calca-Box v-3.2 or later, calca-Peak v-1.9 or later, calca-Speed v-1.3 or later and calca-Log v-2.1 or later. With older versions some of the readings are missing. calca-Deck notices that an app has stopped with calca-Elec v-8.2 or later, calca-Plus v-6.8 or later, calca-Fuel v-2.3 or later, calca-Box v-3.5 or later, calca-Peak v-2.0 or later, calca-Speed v-1.5 or later and calca-Log v-2.1 or later.
 
@@ -94,6 +94,10 @@ The model time is the «Model Time» from the transmitter's system menu. calca-D
 
 The second window «calca-Deck Statistics» is for reviewing the flight afterwards. There is one row per value: on the left the label with the highest and the lowest value, on the right the course during the flight. Shown are the drive (current or fuel flow), the antenna values and the total current of the Central Box. Each receiver has a row of its own with both antennas: A1 blue, A2 yellow. The curves show the mean value. The muted band behind them reaches up to the peaks for the drive and the Box, and down to the lowest value for the antennas. A mark on the baseline shows each minute. The review remains until the next flight begins.
 
+![calca-Deck Statistics, electric model](../bilder/calca-Deck_Statistics-Elec.png) ![calca-Deck Statistics, turbine jet with Box and two receivers](../bilder/calca-Deck_Statistics-Fuel-Box.png)
+
+On the left an electric model with calca-Elec, on the right a turbine jet with calca-Fuel, calca-Box and two receivers (German display).
+
 calca-Deck detects by itself when the model is flying. With a drive the flight begins when the current or the fuel flow stays above 40 % of the full-throttle value for two seconds, and ends when the drive is secured or shut down. In the variant «Simple» the antenna values count: the flight begins as soon as the weakest value stays below 30 for one second, and ends when it has not dropped below 30 for 60 seconds. There the review therefore begins a little after take-off.
 
 If the drive app has no safety switch, the flight ends as with «Simple» by the antenna values; in addition the throttle has to stay at idle (10 % at most) during these 60 seconds. In all variants the flight also ends when no receiver has been connected for 30 seconds. The waiting time does not count as flight: flight time, extreme values and curves reach up to its beginning. Readings taken without a connection to the receiver do not count towards the extreme values; the gap remains visible in the curve.
@@ -108,3 +112,7 @@ If the drive app has no safety switch, the flight ends as with «Simple» by the
 | STOPWATCH | Controls for start/stop and for resetting the flight time. The reset also clears the minimum values. |
 | Display background | Black or white |
 | Demo values (test) | Shows sample values so that the display can be judged without a model |
+
+![calca-Deck, menu, top](../bilder/calca-Deck_Menu-1.png) ![calca-Deck, menu, bottom](../bilder/calca-Deck_Menu-2.png)
+
+The menu of calca-Deck, upper and lower part.
