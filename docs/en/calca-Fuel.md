@@ -8,6 +8,12 @@ Consumption calculation for combustion models: methanol, gasoline and turbines (
 
 > **Important:** The throttle source must be set to PROPORTIONAL, otherwise it acts as a switch and the result is useless!
 
+![calca-Fuel on the DC/DS-24, tank full](../bilder/calca-Fuel_DS24-100.png)
+
+![calca-Fuel on the DC/DS-24 II, turbine idling](../bilder/calca-Fuel_DS24-II-84.png)
+
+Top: the display on the DC/DS-24. Bottom: the DC/DS-24 II, whose larger window also shows the fill bar with the warning marker.
+
 ## Download
 
 | Download | Description | File type |

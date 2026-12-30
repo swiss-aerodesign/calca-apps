@@ -8,6 +8,12 @@ Verbrauchsberechnung für Verbrennungsmodelle: Methanol, Benzin und Turbinen (z.
 
 > **Wichtig:** Der Drosselgeber muss auf PROPORTIONAL gestellt werden, sonst wirkt er als Schalter und das Resultat ist unbrauchbar!
 
+![calca-Fuel auf der DC/DS-24, Tank voll](../bilder/calca-Fuel_DS24-100.png)
+
+![calca-Fuel auf der DC/DS-24 II, Turbine im Leerlauf](../bilder/calca-Fuel_DS24-II-84.png)
+
+Oben die Anzeige auf der DC/DS-24, unten auf der DC/DS-24 II. Das grössere Fenster der DC/DS-24 II zeigt zusätzlich den Füllbalken mit der Warnmarke.
+
 ## Download
 
 | Download | Beschreibung | Dateityp |
