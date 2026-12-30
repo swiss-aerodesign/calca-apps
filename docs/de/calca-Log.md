@@ -8,6 +8,8 @@ Flugdaten-Recorder für calca-Plus. Für Sender mit Farbdisplay (DS/DC-14/16 und
 
 calca-Log zeichnet während des Fluges fünfmal pro Sekunde die Werte von calca-Plus in eine CSV-Datei auf der SD-Karte des Senders auf: Drosselstellung, Spannung, gemessener und berechneter Strom, Restkapazität und die berechneten Akkutemperaturen. Dazu kommt die Temperatur eines eigenen Sensors. Die App ist ein Werkzeug, um die Berechnungen von calca-Plus mit Messungen zu vergleichen. Für den normalen Flugbetrieb braucht man sie nicht.
 
+> **Hinweis:** calca-Log ist eigentlich nur für mich als Entwickler gedacht. Die Aufzeichnungen sind CSV-Dateien, eine eigene Auswertesoftware gibt es dazu nicht: Ich habe sie jeweils einer KI gegeben und mir die Auswertungen machen lassen. Für den allgemeinen Benutzer ist das nicht praktikabel, deshalb macht calca-Log für ihn nicht allzu viel Sinn.
+
 > **Wichtig:** calca-Log braucht calca-Plus. Läuft calca-Plus nicht, fehlen die meisten Werte.
 
 [calca-Deck](calca-Deck.md) zeigt in der Variante «Plus, Box, Log» die gemessene Temperatur und den Zustand der Aufzeichnung an.

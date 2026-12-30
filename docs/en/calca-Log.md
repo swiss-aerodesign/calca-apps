@@ -8,6 +8,8 @@ Flight data recorder for calca-Plus. For transmitters with a colour display (DS/
 
 During the flight calca-Log records the values of calca-Plus five times per second to a CSV file on the transmitter's SD card: throttle position, voltage, measured and calculated current, remaining capacity and the calculated battery temperatures. The temperature of a sensor of its own is added. The app is a tool for comparing the calculations of calca-Plus with measurements. It is not needed for normal flying.
 
+> **Note:** calca-Log is really only meant for me as the developer. The recordings are CSV files and there is no evaluation software for them: I handed them to an AI each time and had it produce the evaluations. That is not practicable for the general user, so calca-Log does not make much sense for them.
+
 > **Important:** calca-Log needs calca-Plus. If calca-Plus is not running, most of the values are missing.
 
 In the variant «Plus, Box, Log», [calca-Deck](calca-Deck.md) shows the measured temperature and the state of the recording.
