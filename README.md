@@ -34,7 +34,7 @@ Sie berechnen die Restkapazität des Antriebs aus der Stellung der Drossel und g
 | [calca&#8209;Box](docs/de/calca-Box.md) | Überwachung der Empfänger-Stromversorgung (Jeti Centralbox und ähnliche) | ab 2. Generation (Farbdisplay) | v-3.5 |
 | [calca&#8209;Water](docs/de/calca-Wat.md) | für Segler mit Wasser-Ballast | alle Sender | v-1.1 |
 | [calca&#8209;Peak](docs/de/calca-Peak.md) | automatische Ansage der Höhe, überbrückt Telemetrielücken | für Farbdisplay optimiert | v-2.0 |
-| [calca&#8209;Deck](docs/de/calca-Deck.md) | Vollbild-Anzeige für die calca-Programme | DS/DC-24 und 24 II | v-3.9 |
+| [calca&#8209;Deck](docs/de/calca-Deck.md) | Vollbild-Anzeige für die calca-Programme | DS/DC-24 und 24 II | v-4.0 |
 | [calca&#8209;Log](docs/de/calca-Log.md) | Flugdaten-Recorder für calca-Plus, Werkzeug für den Entwickler | Farbdisplay | v-2.1 |
 
 ### Apps für ältere Sender

@@ -2,7 +2,7 @@
 
 [← All apps](../../README.en.md) · [Installation](installation.md) · [Deutsch](../de/calca-Deck.md)
 
-**Version v-3.9**
+**Version v-4.0**
 
 Full-screen display for the calca programs. For DS/DC-24 and DS/DC-24 II only.
 
@@ -67,6 +67,8 @@ The variant is selected per model in the menu. Its name states the type of drive
 | Bottom&nbsp;right | Altitude from calca-Peak with the flags Alt, Var and DR, otherwise acceleration or transmitter battery |
 
 With «Fuel, Box, Engine» the Box is at the top right, so the RPM is shown bottom centre and the temperatures bottom right.
+
+Next to the RPM and to every temperature calca-Deck shows the highest value of the flight in small type («max …»). After landing you see at once how high the engine revved and how warm each cylinder got. With three or four temperatures the maximum is above the upper row and below the lower row, otherwise below the value. The maxima start again when a flight begins and stay after the flight has ended; whatever the engine reaches on the ground afterwards no longer counts. Before the first flight they count from power-on, and the reset control clears them. On the DS/DC-24 II the bottom strip of «Fuel, Box, Engine» is slightly taller with three or four temperatures; on the DS/DC-24 the rows are closer together.
 
 For calca-Elec and calca-Plus the top left also shows the number and capacity of the selected battery, the remaining mAh and the present current. calca-Plus adds the resting voltage with a bar of its own, the C-value and the battery temperature. For calca-Fuel it is the tank number, the engine type, the remaining amount and the fuel flow.
 

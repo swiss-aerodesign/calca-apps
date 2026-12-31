@@ -1,9 +1,26 @@
 -- ============================================================================
--- calca-Deck v3.9 - Vollbild-Anzeige für die calca-Programme
+-- calca-Deck v4.0 - Vollbild-Anzeige für die calca-Programme
 --
 -- Für Jeti Sender DS/DC-24 und DS/DC-24 II (Farbdisplay)
 --
 -- Autor: Walter Loetscher
+-- Version: v-4.0 - Engine (Varianten "Fuel, Box, Engine" und "Fuel, Engine"):
+--                  höchste Drehzahl und höchste Temperatur jedes Zylinders
+--                  des Fluges. Die Höchstwerte beginnen beim Start des
+--                  Fluges neu und bleiben nach dem Flugende stehen (was der
+--                  Motor danach am Boden noch erreicht, zählt nicht mehr -
+--                  z.B. die Temperatur, die nach dem Abstellen ansteigt).
+--                  Vor dem ersten Flug zählen sie seit dem Einschalten, der
+--                  Reset-Geber löscht sie.
+--                  Mit Box (untere Zeile): "max ..." unter der Drehzahl; bei
+--                  drei oder vier Temperaturen steht der Höchstwert klein
+--                  über der oberen und unter der unteren Zeile, bei einer
+--                  oder zwei unter dem Wert (das Label steht neu als Titel
+--                  darüber: "Temp 1"). Auf dem DS/DC-24 II ist die untere
+--                  Zeile dafür höher (die Trennlinie rückt nach oben), auf
+--                  dem DS/DC-24 stehen die Zeilen enger.
+--                  Ohne Box (oben rechts): "max ..." neben "RPM", die
+--                  Temperaturen wie oben.
 -- Version: v-3.9 - Feld Speed (calca-Spd): rechts neben dem Titel steht in
 --                  Klammern die höchste Geschwindigkeit des Fluges, z.B.
 --                  "(max 240)"; der Titel steht dafür am linken Rand. Sind
@@ -621,7 +638,7 @@ end
 -- ============================================================================
 
 local APP_NAME    = "calca-Deck"
-local APP_VERSION = "v-3.9"
+local APP_VERSION = "v-4.0"
 local APP_TITLE   = APP_NAME .. " " .. APP_VERSION
 
 -- ============================================================================
@@ -736,6 +753,7 @@ local BOX_TYPES = {"LiPo", "LiIo", "LiFe", "BEC"}
 -- Engine: Labels der Temperaturen 1 bis 4
 local TEMP_LABELS = {"T1", "T2", "T3", "T4"}
 local TEMP_DIGITS = {"1", "2", "3", "4"}      -- Nummer allein, wo es eng ist
+local TEMP_TITLES = {"Temp 1", "Temp 2", "Temp 3", "Temp 4"}  -- Titel (unten, 1-2 Werte)
 
 -- Turbine: Zeitkonstante in ms, mit welcher der Balken dem Fuel Flow folgt.
 -- Grösser = träger. Nach etwa der dreifachen Zeit steht er auf dem neuen Wert.
@@ -873,6 +891,9 @@ local st = {
     aMin      = nil,        -- tiefste Beschleunigung des Fluges
     sMax      = nil,        -- v-3.9: höchste Geschwindigkeit des Fluges (calca-Spd)
     sRef      = nil,        -- ... und das Maximum von calca-Spd beim letzten Blick
+    eRpmMax   = nil,        -- v-4.0 Engine: höchste Drehzahl des Fluges
+    eTMax     = {false, false, false, false},   -- ... höchste Temperatur 1 bis 4
+    eHold     = false,      -- ... true = Flug zu Ende, Höchstwerte bleiben stehen
     acc       = {0, 0, true, 0, 0, true},   -- Quellen der Beschleunigung: zweimal
                             -- ID, Parameter, Z-Achse (true) oder Gesamtwert
     accName   = "",         -- Name der gefundenen Quelle(n) fürs Menü
@@ -1040,7 +1061,12 @@ local d = {
     eT       = {"---", "", "", ""},
     eS       = {"1", "2", "3", "4"},    -- Nummer allein (bei 3-4 Temperaturen unten rechts)
     eTs      = {"---", "", "", ""},     -- Temperaturen ohne Einheit (wenn es eng ist)
-    eL       = {"T1", "", "", ""}
+    eL       = {"T1", "", "", ""},
+    eH       = {"Temp 1", "", "", ""},  -- Titel (unten bei einer oder zwei Temperaturen)
+    -- v-4.0: Höchstwerte des Fluges, "" = noch keiner
+    eRpmMax  = "",                      -- "max 5240"
+    eRpmMaxS = "",                      -- ... nur die Zahl, wenn es eng ist
+    eTM      = {"", "", "", ""}         -- "max 135", in der Reihenfolge von eT
 }
 
 -- Demo-Werte für Geschwindigkeit und Höhe, gleich aufgebaut wie
@@ -1189,6 +1215,14 @@ local function switchOn(sw)
 end
 
 -- Flugzeit-Stoppuhr: läuft, solange der Geber ein ist. Reset auf der Flanke.
+-- Engine: Höchstwerte des Fluges löschen (Start des Fluges, Reset-Geber,
+-- Demo ein/aus). Danach wird wieder gezählt.
+local function engineMaxReset()
+    st.eRpmMax = nil
+    for i = 1, 4 do st.eTMax[i] = false end
+    st.eHold = false
+end
+
 local function updateTimer(now)
     local run = switchOn(cfg.timerSwitch)
     if run and st.running then
@@ -1205,6 +1239,7 @@ local function updateTimer(now)
         st.aMin      = nil
         st.sMax      = nil          -- und die höchste Geschwindigkeit (v-3.9)
         st.sRef      = nil
+        engineMaxReset()            -- und die Höchstwerte des Motors (v-4.0)
         st.shownSec  = -1
         st.lastSlow  = -100000      -- Min-Anzeige sofort neu aufbauen
     end
@@ -2193,6 +2228,11 @@ end
 -- Angezeigt werden die zugewiesenen Temperaturen der Reihe nach, jede mit
 -- ihrem Label T1 bis T4; die Einheit kommt vom Sensor.
 local function updateEngine()
+    -- v-4.0: Höchstwerte des Fluges. Gezählt wird vor dem ersten Flug und
+    -- im Flug; steht das Flugende an (Wartezeit) oder ist der Flug zu Ende,
+    -- bleiben sie stehen, bis der nächste Flug beginnt.
+    local count = not st.eHold and not (stat.state == 2 and stat.since ~= 0)
+
     local rpm, _
     if st.demo then
         rpm = DEMO_E.rpm
@@ -2201,8 +2241,15 @@ local function updateEngine()
     end
     if rpm then
         d.eRpm = string.format("%d", math.floor(rpm + 0.5))
+        if count and (st.eRpmMax == nil or rpm > st.eRpmMax) then st.eRpmMax = rpm end
     else
         d.eRpm = "---"
+    end
+    if st.eRpmMax then
+        d.eRpmMaxS = string.format("%d", math.floor(st.eRpmMax + 0.5))
+        d.eRpmMax = "max " .. d.eRpmMaxS
+    else
+        d.eRpmMax, d.eRpmMaxS = "", ""
     end
 
     local n = 0
@@ -2217,13 +2264,20 @@ local function updateEngine()
             n = n + 1
             d.eL[n] = TEMP_LABELS[i]
             d.eS[n] = TEMP_DIGITS[i]
+            d.eH[n] = TEMP_TITLES[i]
             if v then
                 if type(unit) ~= "string" or unit == "" then unit = "°C" end
                 d.eTs[n] = string.format("%d", math.floor(v + 0.5))
                 d.eT[n] = d.eTs[n] .. unit
+                if count and (not st.eTMax[i] or v > st.eTMax[i]) then st.eTMax[i] = v end
             else
                 d.eT[n] = "---"         -- zugewiesen, aber kein gültiger Wert
                 d.eTs[n] = "---"
+            end
+            if st.eTMax[i] then
+                d.eTM[n] = string.format("max %d", math.floor(st.eTMax[i] + 0.5))
+            else
+                d.eTM[n] = ""
             end
         end
     end
@@ -2232,6 +2286,7 @@ local function updateEngine()
         n = 1
         d.eL[1], d.eT[1] = TEMP_LABELS[1], "---"
         d.eS[1], d.eTs[1] = TEMP_DIGITS[1], "---"
+        d.eH[1], d.eTM[1] = TEMP_TITLES[1], ""
     end
     d.eN = n
 end
@@ -2508,6 +2563,7 @@ local function statBegin(now)
     st.aMin       = nil
     st.sMax       = nil         -- ebenso die höchste Geschwindigkeit (v-3.9)
     st.sRef       = nil
+    engineMaxReset()            -- und die Höchstwerte des Motors (v-4.0)
     -- v-3.8: Zeilen an das anpassen, was es jetzt gibt
     if statMask() ~= stat.mask then statRows() end
     stat.state    = 2
@@ -2723,6 +2779,7 @@ end
 -- zurück: Was während der Wartezeit dazukam, zählt nicht zum Flug.
 local function statFinish()
     stat.state = 3
+    st.eHold = true             -- Engine: Höchstwerte bleiben stehen (v-4.0)
     stat.since = 0
     for i = 1, #stat.series do
         local s = stat.series[i]
@@ -3267,37 +3324,105 @@ local function drawLabelled(p, x, y, w, label, value, font, hf)
 end
 
 -- ----------------------------------------------------------------------------
+-- Engine: Temperaturen mit den Höchstwerten des Fluges (v-4.0).
+--   drei oder vier: zwei Zeilen mit je zwei Werten; der Höchstwert steht
+--                   klein über der oberen und unter der unteren Zeile
+--   eine oder zwei: eine Zeile, der Höchstwert klein darunter
+-- Vor jedem Wert steht klein sein Label (labels: "T1" oder nur die Nummer).
+-- Die Zeilen stehen enger als die Zeilenhöhen der Schriften: Gemessen im
+-- Emulator sind die Ziffern der normalen Schrift (18 hoch) in den Zeilen
+-- 5 bis 15, jene der kleinen (12 hoch) in den Zeilen 3 bis 9; der Rest ist
+-- leer. g = zusätzlicher Abstand zwischen den Zeilen (0 = so eng es geht).
+-- ----------------------------------------------------------------------------
+
+-- Höhe des Blocks, den drawTempsMax braucht
+local function tempsHeight(g)
+    if d.eN > 2 then return 2 * fh.mini + 2 * fh.normal - 11 + 3 * g end
+    return fh.mini + fh.normal - 3 + g
+end
+
+local function drawTempsMax(p, x, y, w, g, labels)
+    local half = w // 2
+    -- Passt ein Wert mit Einheit nicht in seine Hälfte, stehen alle ohne
+    -- Einheit da.
+    local vals = d.eT
+    for i = 1, d.eN do
+        if lcd.getTextWidth(FONT_MINI, labels[i]) + 3 + lcd.getTextWidth(FONT_NORMAL, d.eT[i]) > half - 3 then
+            vals = d.eTs
+        end
+    end
+    local yRow = y
+    if d.eN > 2 then yRow = y + fh.mini - 4 + g end
+    for i = 1, d.eN do
+        local xc, wc = x, half
+        if d.eN == 1 then
+            wc = w
+        elseif i % 2 == 0 then
+            xc, wc = x + half, w - half
+        end
+        local yr = yRow
+        if i > 2 then yr = yRow + fh.normal - 4 + g end
+        local wl = lcd.getTextWidth(FONT_MINI, labels[i])
+        local wv = lcd.getTextWidth(FONT_NORMAL, vals[i])
+        local xs = xc + (wc - (wl + 3 + wv)) // 2
+        if xs < xc + 1 then xs = xc + 1 end     -- nie links aus dem Bereich
+        setCol(p.dim)
+        lcd.drawText(xs, yr + fh.normal - fh.mini - 1, labels[i], FONT_MINI)
+        -- Höchstwert in der Mitte über bzw. unter seinem Wert
+        local m = d.eTM[i]
+        if m ~= "" then
+            local ym = yr + fh.normal - 3 + g
+            if d.eN > 2 and i <= 2 then ym = y end
+            local wm = lcd.getTextWidth(FONT_MINI, m)
+            local xm = xs + wl + 3 + (wv - wm) // 2
+            if xm + wm > xc + wc - 1 then xm = xc + wc - 1 - wm end
+            if xm < xc + 1 then xm = xc + 1 end
+            lcd.drawText(xm, ym, m, FONT_MINI)
+        end
+        setCol(p.text)
+        lcd.drawText(xs + wl + 3, yr, vals[i], FONT_NORMAL)
+    end
+end
+
+-- ----------------------------------------------------------------------------
 -- Bereich oben rechts bei Varianten mit Engine ohne Box: oben die
 -- Empfängerspannung (kleiner als sonst), darunter Drehzahl und Temperaturen
--- aus der Telemetrie. Je nach Platz in drei Dichten:
+-- aus der Telemetrie, je mit dem Höchstwert des Fluges (v-4.0). Je nach
+-- Platz in drei Dichten:
 --   hoch (DS/DC-24 II):  Drehzahl in der grössten Schrift, Label darüber
 --   mittel:              Drehzahl in der zweitgrössten Schrift, Label davor
 --   dicht (DS/DC-24 mit drei oder vier Temperaturen): zusätzlich rückt die
 --                        Empfängerspannung in eine Zeile zusammen, ohne Titel
+-- Der Höchstwert der Drehzahl steht klein neben "RPM" (hoch) bzw. hinter
+-- der Drehzahl (mittel und dicht).
 -- ----------------------------------------------------------------------------
 local function topEngine(p, x0, y0, zw, zh)
-    -- Drei oder vier Temperaturen brauchen zwei Zeilen
-    local hT = fh.normal
-    if d.eN > 2 then hT = 2 * fh.normal end
-    local hRx, gap, hRpm = fh.mini + fh.big, 4, fh.big
+    -- Unter dem letzten Höchstwert sind zwei Zeilen der kleinen Schrift
+    -- leer; sie zählen nicht zum Platzbedarf.
+    local hT, gT = tempsHeight(0) - 2, 0
+    -- mittel und dicht: die Temperaturen rücken in den leeren Teil unter
+    -- den Ziffern der Drehzahl
+    local hRx, gap, hRpm = fh.mini + fh.big, 4, fh.big - 3
     local tall, dense = false, false
-    if zh >= hRx + 8 + fh.mini + fh.maxi + hT then
-        tall, gap, hRpm = true, 8, fh.mini + fh.maxi
+    if zh >= hRx + 8 + fh.mini + fh.maxi + tempsHeight(3) then
+        tall, gap, hRpm, gT = true, 8, fh.mini + fh.maxi, 3
+        hT = tempsHeight(3)
     elseif zh < hRx + gap + hRpm + hT then
-        dense, hRx = true, fh.bold
+        dense, hRx, gap, hRpm = true, fh.bold - 2, 2, fh.big - 5
     end
     local y = y0 + (zh - (hRx + gap + hRpm + hT)) // 2
     if y < y0 then y = y0 end
 
     -- Empfänger
     if dense then
-        -- eine Zeile: Spannung, dahinter klein das Minimum
+        -- eine Zeile: Spannung, dahinter klein das Minimum (zwei Zeilen
+        -- höher angesetzt: über den Ziffern ist die Schrift leer)
         local wv = lcd.getTextWidth(FONT_BOLD, d.rxVolt)
         local xs = x0 + (zw - (wv + 6 + lcd.getTextWidth(FONT_MINI, d.rxMin))) // 2
         setCol(p.text)
-        lcd.drawText(xs, y, d.rxVolt, FONT_BOLD)
+        lcd.drawText(xs, y - 2, d.rxVolt, FONT_BOLD)
         setCol(p.dim)
-        lcd.drawText(xs + wv + 6, y + fh.bold - fh.mini - 1, d.rxMin, FONT_MINI)
+        lcd.drawText(xs + wv + 6, y - 2 + fh.bold - fh.mini - 1, d.rxMin, FONT_MINI)
     else
         -- Titel, Spannung, rechts daneben das Minimum auf zwei Zeilen
         if d.demo then
@@ -3322,28 +3447,38 @@ local function topEngine(p, x0, y0, zw, zh)
     lcd.drawLine(x0 + 4, y + gap // 2, x0 + zw - 5, y + gap // 2)
     y = y + gap
 
-    -- Drehzahl
+    -- Drehzahl, daneben klein der Höchstwert des Fluges
+    local wl = lcd.getTextWidth(FONT_MINI, "RPM")
+    local max, wm = d.eRpmMax, 0
+    if max ~= "" then wm = 6 + lcd.getTextWidth(FONT_MINI, max) end
     if tall then
+        local xs = x0 + (zw - (wl + wm)) // 2
         setCol(p.dim)
-        drawCentered(x0, y, zw, "RPM", FONT_MINI)
+        lcd.drawText(xs, y, "RPM", FONT_MINI)
+        lcd.drawText(xs + wl + 6, y, max, FONT_MINI)
         setCol(p.text)
         drawCentered(x0, y + fh.mini, zw, d.eRpm, FONT_MAXI)
     else
-        drawLabelled(p, x0, y, zw, "RPM", d.eRpm, FONT_BIG, fh.big)
+        local wv = lcd.getTextWidth(FONT_BIG, d.eRpm)
+        if wm > 0 and wl + 3 + wv + wm > zw - 2 then
+            max = d.eRpmMaxS                -- eng: nur die Zahl
+            wm = 6 + lcd.getTextWidth(FONT_MINI, max)
+        end
+        local xs = x0 + (zw - (wl + 3 + wv + wm)) // 2
+        if xs < x0 + 1 then xs = x0 + 1 end
+        -- Label und Höchstwert auf halber Höhe der Ziffern (unten bündig
+        -- kämen sie den Höchstwerten der Temperaturen zu nahe)
+        local yl = y + (fh.big - fh.mini) // 2
+        setCol(p.dim)
+        lcd.drawText(xs, yl, "RPM", FONT_MINI)
+        lcd.drawText(xs + wl + 3 + wv + 6, yl, max, FONT_MINI)
+        setCol(p.text)
+        lcd.drawText(xs + wl + 3, y, d.eRpm, FONT_BIG)
     end
     y = y + hRpm
 
-    -- Temperaturen: eine in der Mitte, sonst zwei pro Zeile
-    local half = zw // 2
-    for i = 1, d.eN do
-        local xc, wc = x0, half
-        if d.eN == 1 then
-            wc = zw
-        elseif i % 2 == 0 then
-            xc, wc = x0 + half, zw - half
-        end
-        drawLabelled(p, xc, y + ((i - 1) // 2) * fh.normal, wc, d.eL[i], d.eT[i], FONT_NORMAL, fh.normal)
-    end
+    -- Temperaturen mit ihren Höchstwerten
+    drawTempsMax(p, x0, y, zw, gT, d.eL)
 end
 
 -- ----------------------------------------------------------------------------
@@ -3519,45 +3654,35 @@ local function drawSignal(p, x, y, w, big)
     drawCentered(x, yq, w, d.rxQAll, FONT_MINI)
 end
 
--- Engine unten rechts: die Temperaturen in kleiner Schrift. x, y = linke
--- obere Ecke des Feldes.
---   eine oder zwei: Titel, Werte nebeneinander, darunter ihr Label
+-- Engine unten rechts: die Temperaturen mit den Höchstwerten des Fluges.
+-- x, y = linke obere Ecke des Feldes.
+--   eine oder zwei: Titel ("Temp 1"), Wert, darunter klein der Höchstwert
 --   drei oder vier: zwei Zeilen mit je zwei Werten, ohne Titel; vor jedem
---                   Wert klein die Nummer des Zylinders
---                   (Reihenfolge wie beim Lesen: 1 2 / 3 4)
-local function drawTemps(p, x, y, w)
-    local half = w // 2
+--                   Wert klein die Nummer des Zylinders (Reihenfolge wie
+--                   beim Lesen: 1 2 / 3 4), der Höchstwert klein über der
+--                   oberen und unter der unteren Zeile (siehe drawTempsMax;
+--                   g = zusätzlicher Zeilenabstand). Der Block beginnt zwei
+--                   Zeilen über dem Feld, im leeren Teil der kleinen Schrift.
+local function drawTemps(p, x, y, w, g)
     if d.eN > 2 then
-        -- vor jedem Wert klein die Nummer des Zylinders. Passt ein Wert mit
-        -- Einheit nicht in seine Hälfte, stehen alle ohne Einheit da.
-        local y1 = y + (2 * fh.mini + fh.big - 2 * fh.normal) // 2
-        local vals = d.eT
-        for i = 1, d.eN do
-            if lcd.getTextWidth(FONT_MINI, d.eS[i]) + 3 + lcd.getTextWidth(FONT_NORMAL, d.eT[i]) > half - 3 then
-                vals = d.eTs
-            end
-        end
-        for i = 1, d.eN do
-            local xc, wc = x, half
-            if i % 2 == 0 then xc, wc = x + half, w - half end
-            drawLabelled(p, xc, y1 + ((i - 1) // 2) * fh.normal, wc, d.eS[i], vals[i], FONT_NORMAL, fh.normal)
-        end
+        drawTempsMax(p, x, y - 2, w, g, d.eS)
         return
     end
+    local half = w // 2
     local yv = y + 2 + fh.mini
-    local yl = yv + fh.normal
-    setCol(p.dim)
-    drawCentered(x, y + 2, w, "Temp", FONT_MINI)
-    if d.eN == 1 then
-        drawCentered(x, yl, w, d.eL[1], FONT_MINI)
+    local ym = yv + fh.normal
+    for i = 1, d.eN do
+        local xc, wc = x, half
+        if d.eN == 1 then
+            wc = w
+        elseif i == 2 then
+            xc, wc = x + half, w - half
+        end
+        setCol(p.dim)
+        drawCentered(xc, y + 2, wc, d.eH[i], FONT_MINI)
+        drawCentered(xc, ym, wc, d.eTM[i], FONT_MINI)
         setCol(p.text)
-        drawCentered(x, yv, w, d.eT[1], FONT_NORMAL)
-    else
-        drawCentered(x, yl, half, d.eL[1], FONT_MINI)
-        drawCentered(x + half, yl, w - half, d.eL[2], FONT_MINI)
-        setCol(p.text)
-        drawCentered(x, yv, half, d.eT[1], FONT_NORMAL)
-        drawCentered(x + half, yv, w - half, d.eT[2], FONT_NORMAL)
+        drawCentered(xc, yv, wc, d.eT[i], FONT_NORMAL)
     end
 end
 
@@ -3567,8 +3692,10 @@ local function printTelemetry(width, height)
     lcd.drawFilledRectangle(0, 0, width, height)
 
     -- DS/DC-24 II: unten verdeckten Teil nicht benutzen
+    local tall = false
     if height > TALL_LIMIT then
         height = height - TALL_HIDDEN
+        tall = true
     end
 
     fh.mini   = lcd.getTextHeight(FONT_MINI)
@@ -3578,7 +3705,19 @@ local function printTelemetry(width, height)
     fh.maxi   = lcd.getTextHeight(FONT_MAXI)
 
     -- Aufteilung: unten ein Streifen, oben links etwas mehr als die Hälfte
-    local yBot = height - (fh.mini + fh.big + fh.mini) - 1
+    local hBot = fh.mini + fh.big + fh.mini
+    -- v-4.0: Engine mit Box und drei oder vier Temperaturen: Auf dem
+    -- DS/DC-24 II ist der Streifen unten höher (die Trennlinie rückt nach
+    -- oben), damit die Höchstwerte über und unter den Temperaturen locker
+    -- Platz haben. dyB = so viel höher, gT = Zeilenabstand im Block.
+    local dyB, gT = 0, 0
+    if tall and cur.engine and cur.box and d.eN > 2 then
+        gT = 3
+        dyB = tempsHeight(gT) - 1 - hBot
+        if dyB < 0 then dyB = 0 end
+        hBot = hBot + dyB
+    end
+    local yBot = height - hBot - 1
     local zh = yBot - 4                 -- Höhe der oberen Bereiche
     local zw = width * 57 // 100        -- Breite des Bereichs oben links
     local cw = width // 3
@@ -3627,12 +3766,16 @@ local function printTelemetry(width, height)
 
     -- Alle anderen: links immer das Signal in kleiner Schrift, rechts davon,
     -- was die Variante nennt.
-    drawSignal(p, 0, yBot + 2, cw, false)
+    drawSignal(p, 0, yBot + 2 + dyB // 2, cw, false)
     if cur.engine and cur.box then
         -- Engine mit Box (ohne Box steht Engine oben rechts): Drehzahl in
-        -- der Mitte, Temperaturen rechts
-        drawCell(p, cw, yBot, cw, "RPM", d.eRpm, "", 0)
-        drawTemps(p, 2 * cw, yBot, wr)
+        -- der Mitte, darunter klein der Höchstwert des Fluges (v-4.0);
+        -- Temperaturen rechts
+        local yc = yBot + dyB // 2
+        drawCell(p, cw, yc, cw, "RPM", d.eRpm, "", 0)
+        setCol(p.dim)
+        drawCentered(cw, yc + fh.mini + fh.big, cw, d.eRpmMax, FONT_MINI)
+        drawTemps(p, 2 * cw, yBot, wr, gT)
         return
     end
     -- Mitte: Geschwindigkeit, bei Varianten mit Log die gemessene Temperatur,
@@ -4075,6 +4218,7 @@ local function initForm(subform)
             st.demo = (value >= 2)
             st.aMax, st.aMin = nil, nil -- Demo- und echte Werte nicht mischen
             st.sMax, st.sRef = nil, nil
+            engineMaxReset()
             st.demoTemps = 2
             if value == 3 then st.demoTemps = 4 end
             d.demo = st.demo

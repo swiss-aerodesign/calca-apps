@@ -2,7 +2,7 @@
 
 [← Alle Apps](../../README.md) · [Installation](installation.md) · [English](../en/calca-Deck.md)
 
-**Version v-3.9**
+**Version v-4.0**
 
 Vollbild-Anzeige für die calca-Programme. Nur für DS/DC-24 und DS/DC-24 II.
 
@@ -67,6 +67,8 @@ Die Variante wird pro Modell im Menü gewählt. Ihr Name nennt den Typ des Antri
 | Unten&nbsp;rechts | Höhe aus calca-Peak mit den Markierungen Alt, Var und DR, sonst Beschleunigung oder Senderakku |
 
 Bei «Fuel, Box, Engine» ist oben rechts die Box, deshalb stehen dort unten in der Mitte die Drehzahl und rechts die Temperaturen.
+
+Zur Drehzahl und zu jeder Temperatur zeigt calca-Deck klein den höchsten Wert des Fluges («max …»). So sieht man nach der Landung sofort, wie hoch der Motor gedreht hat und wie warm jeder Zylinder geworden ist. Bei drei oder vier Temperaturen steht der Höchstwert über der oberen und unter der unteren Zeile, sonst unter dem Wert. Die Höchstwerte beginnen beim Start des Fluges neu und bleiben nach dem Flugende stehen; was der Motor danach am Boden noch erreicht, zählt nicht mehr. Vor dem ersten Flug zählen sie seit dem Einschalten, der Reset-Geber löscht sie. Auf dem DS/DC-24 II ist bei «Fuel, Box, Engine» mit drei oder vier Temperaturen der Streifen unten etwas höher, auf dem DS/DC-24 stehen die Zeilen enger.
 
 Bei calca-Elec und calca-Plus stehen oben links zusätzlich die Nummer und die Kapazität des gewählten Akkus, die verbleibenden mAh und der aktuelle Strom. Bei calca-Plus kommen die Ruhespannung mit einem eigenen Balken, der C-Wert und die Akkutemperatur dazu. Bei calca-Fuel sind es die Tanknummer, der Triebwerkstyp, die verbleibende Menge und der Fuel Flow.
 
