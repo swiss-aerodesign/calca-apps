@@ -54,7 +54,18 @@
     "tempMeasured": "Temp. measured",
     "logArmed": "Log armed",
     "logIdle": "Log not armed",
-    "logError": "Log ERROR"
+    "logError": "Log ERROR",
+    "statSignal": "Signal",
+    "statRx": "Receiver",
+    "statSpeed": "Speed",
+    "statGps": "GPS",
+    "statAccel": "Accel.",
+    "secStats": "* STATISTICS *",
+    "statSpeedSrc": "Speed",
+    "statAltSrc": "Altitude",
+    "statNoSpeed": "No speed found.",
+    "statNoAlt": "No altitude found.",
+    "statHint": "Order: signal, voltage, drive, Box, speed, altitude, G"
   },
   "de": {
     "appName": "calca-Deck",
@@ -110,6 +121,17 @@
     "tempMeasured": "Temp. gemessen",
     "logArmed": "Log armiert",
     "logIdle": "Log nicht armiert",
-    "logError": "Log FEHLER"
+    "logError": "Log FEHLER",
+    "statSignal": "Signal",
+    "statRx": "Empfänger",
+    "statSpeed": "Speed",
+    "statGps": "GPS",
+    "statAccel": "Beschl.",
+    "secStats": "* STATISTICS *",
+    "statSpeedSrc": "Geschwindigkeit",
+    "statAltSrc": "Höhe",
+    "statNoSpeed": "Keine Geschwindigkeit gefunden.",
+    "statNoAlt": "Keine Höhe gefunden.",
+    "statHint": "Reihenfolge: Signal, Spannung, Antrieb, Box, Speed, Höhe, G"
   }
 }

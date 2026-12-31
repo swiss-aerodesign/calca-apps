@@ -1,9 +1,59 @@
 -- ============================================================================
--- calca-Deck v3.7 - Vollbild-Anzeige für die calca-Programme
+-- calca-Deck v3.9 - Vollbild-Anzeige für die calca-Programme
 --
 -- Für Jeti Sender DS/DC-24 und DS/DC-24 II (Farbdisplay)
 --
 -- Autor: Walter Loetscher
+-- Version: v-3.9 - Feld Speed (calca-Spd): rechts neben dem Titel steht in
+--                  Klammern die höchste Geschwindigkeit des Fluges, z.B.
+--                  "(max 240)"; der Titel steht dafür am linken Rand. Sind
+--                  die Alarme aus und hat der lange Titel daneben nicht
+--                  Platz, steht links nur "Alarm aus" (und wenn nötig das
+--                  Maximum ohne Klammern). Das Maximum beginnt
+--                  beim Start des Fluges neu (wie die Schleppzeiger der
+--                  Beschleunigung), ebenso mit dem Reset-Geber. Gezählt wird
+--                  der Wert jedes langsamen Durchlaufs und, wenn calca-Spd
+--                  sein eigenes Maximum (maxSpeed) erhöht, auch dieses.
+--                  Statistics: auf dem DS/DC-24 II höchstens fünf Zeilen
+--                  (DS/DC-24 wie bisher vier). Aufgezeichnet werden immer
+--                  fünf; wie viele Platz haben, entscheidet die Anzeige.
+-- Version: v-3.8 - Statistics neu nach Prioritäten, höchstens vier Zeilen:
+--                  1 Signal (eine Zeile: Schnitt der Rohwerte aller Antennen
+--                    der verbundenen Empfänger, statt wie bisher eine Zeile
+--                    pro Empfänger mit zwei Kurven; das gedämpfte Band
+--                    darunter reicht bis zum tiefsten Schnitt der Stützstelle)
+--                  2 Empfängerspannung (neu; bei zwei Empfängern die
+--                    tiefere). Die Skala reicht in ganzen Volt um den
+--                    Bereich des Fluges, damit Einbrüche sichtbar sind.
+--                  3 Antrieb (Strom bzw. Fuel Flow, wie bisher)
+--                  4 Strom der Empfangsanlage (calca-Box, beide Eingänge
+--                    zusammen, wie bisher)
+--                  5 Geschwindigkeit: calca-Spd, wenn es läuft und einen
+--                    Sensor hat (auch in Varianten ohne Spd), sonst ein
+--                    Telemetriewert des Modells. Gesucht wird nach Label,
+--                    Einheit und Gerät: zuerst eine Geschwindigkeit
+--                    gegenüber der Luft ("Geschwind." des MSPEED,
+--                    "AirSpeed" des GPS-Loggers), sonst jene des GPS
+--                    ("Speed" des GPS-Loggers); diese heisst in der Zeile
+--                    "GPS" statt "Speed". Steht der Wert gegenüber der
+--                    Luft im Modell, wird aber nicht geliefert, gilt die
+--                    GPS-Geschwindigkeit (entschieden vor dem Start).
+--                  6 Höhe: calca-Peak, wenn es läuft und einen Sensor hat,
+--                    sonst ein Telemetriewert (relative Höhe vor Vario vor
+--                    GPS). Höhe aus der Telemetrie zählt ab dem Start des
+--                    Fluges.
+--                  7 Beschleunigung (Quelle wie im Feld Beschleunigung),
+--                    mit den Extremwerten aus jedem Loop. Neu wird auch
+--                    das Label "Acc_Z" des GPS-Loggers erkannt.
+--                  Was es im Modell nicht gibt, fällt weg. Die Zeilen
+--                  füllen die Seite (bisher höchstens 64 Pixel hoch); haben
+--                  bei vier Zeilen die drei Textzeilen nicht Platz, werden
+--                  die ersten drei gezeigt. Skalen: Geschwindigkeit und
+--                  Höhe mit rundem Endwert, Beschleunigung in ganzen G; reicht
+--                  eine Skala unter 0, ist die Nulllinie eingezeichnet.
+--                  Menü: neuer Abschnitt Statistics mit der Quelle für
+--                  Geschwindigkeit und Höhe (Automatisch, Aus oder ein
+--                  bestimmter Wert; Plätze 13 bis 16 in "engine").
 -- Version: v-3.7 - 1) Stehengebliebene Quellen: calca-Deck merkt, wenn eine
 --                     calca-App nicht mehr läuft (z.B. nach einer
 --                     Fehlermeldung). Apps, die metadata.heartbeat = true
@@ -571,7 +621,7 @@ end
 -- ============================================================================
 
 local APP_NAME    = "calca-Deck"
-local APP_VERSION = "v-3.7"
+local APP_VERSION = "v-3.9"
 local APP_TITLE   = APP_NAME .. " " .. APP_VERSION
 
 -- ============================================================================
@@ -705,10 +755,12 @@ local STAT_IDLE_THR    = 10     -- Antrieb ohne Sicherheitsschalter: Drossel bis
                                 -- x % gilt als Leerlauf (v-3.7)
 -- Statistics: Anzeige
 local STAT_TEXT_W      = 78     -- Breite der Textspalte links von den Kurven
-local STAT_ROW_MAX     = 64     -- grösste Höhe einer Zeile
+local STAT_ROWS        = 5      -- so viele Zeilen werden aufgezeichnet und auf
+                                -- dem DS/DC-24 II höchstens gezeigt (v-3.9)
+local STAT_ROWS_24     = 4      -- ... und so viele auf dem DS/DC-24 (v-3.8)
 local STAT_TICK_MS     = 60000  -- Abstand der Zeitmarken auf der Grundlinie
 local STAT_CHUNK       = 40     -- Renderer: Punkte pro Linienzug
-local STAT_ANT_SCALE   = 40     -- Antennen: kleinster Endwert der Skala
+local STAT_ANT_SCALE   = 40     -- Signal: kleinster Endwert der Skala
 
 -- Antennenwerte: Der Sender liefert Rohwerte (system.getTxTelemetry().RSSI),
 -- die mehrmals pro Sekunde um einige Punkte schwanken. Für die Anzeige werden
@@ -803,7 +855,9 @@ local cfg = {
     bgWhite     = 0,        -- Hintergrund: 0 = Schwarz (Default), 1 = Weiss
     -- Engine: Sensor-ID und Parameter für die Drehzahl (Plätze 1, 2) und die
     -- Temperaturen 1 bis 4 (Plätze 3, 4 bis 9, 10). 0 = nicht zugewiesen.
-    eng         = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+    -- Plätze 11, 12: Quelle der Beschleunigung; 13, 14: Geschwindigkeit und
+    -- 15, 16: Höhe für die Statistics (v-3.8), siehe accelScan und statScan.
+    eng         = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 }
 
 -- Interner Zustand von loop()
@@ -817,6 +871,8 @@ local st = {
     shownAt   = -1,         -- Strom (in 0.01 A), für den d.gBarMax gilt
     aMax      = nil,        -- höchste Beschleunigung des Fluges (nil = noch keine)
     aMin      = nil,        -- tiefste Beschleunigung des Fluges
+    sMax      = nil,        -- v-3.9: höchste Geschwindigkeit des Fluges (calca-Spd)
+    sRef      = nil,        -- ... und das Maximum von calca-Spd beim letzten Blick
     acc       = {0, 0, true, 0, 0, true},   -- Quellen der Beschleunigung: zweimal
                             -- ID, Parameter, Z-Achse (true) oder Gesamtwert
     accName   = "",         -- Name der gefundenen Quelle(n) fürs Menü
@@ -950,6 +1006,9 @@ local d = {
     -- Geschwindigkeit (calca-Spd) und Höhe (calca-Peak), unten Mitte / rechts.
     -- Läuft die App nicht: Titel = Name der App, Zusatzzeile = Hinweis.
     sTitle   = "Speed",
+    sShort   = "Speed",     -- kurzer Titel, wenn neben dem Maximum wenig Platz ist
+    sMax     = "",          -- v-3.9: höchste Geschwindigkeit des Fluges "(max 240)"
+    sMaxS    = "",          -- ... ohne Klammern, wenn es eng ist
     sVal     = "---",       -- Geschwindigkeit mit Einheit
     sSub     = "",          -- Minimalgeschwindigkeit und Klappenstellung
     sLvl     = 0,           -- 3 = im Flug unter der Minimalgeschwindigkeit
@@ -1016,9 +1075,25 @@ local stat = {
     head     = "",          -- Text rechts in der Kopfzeile
     series   = {},          -- Zeilen, siehe statRows()
     spanMs   = 0,           -- Dauer, welche die Kurven darstellen
-    rx2      = false,       -- die Zeilen enthalten den zweiten Empfänger
     rx2on    = false,       -- der zweite Empfänger meldet sich gerade
-    antHi    = 0,           -- höchster Antennenwert des Fluges (für die Skala)
+    -- v-3.8: Zeilen nach Priorität; Quellen für Geschwindigkeit und Höhe
+    mask     = 0,           -- Kennzahl der angelegten Zeilen, siehe statMask()
+    vRx      = 0, rxOk = false, -- Empfängerspannung (tiefere von zwei)
+    spd      = {0, 0, false, 0, 0}, -- Telemetrie: ID, Parameter, GPS (true);
+                            -- dahinter die GPS-Geschwindigkeit als Ersatz
+    spdUse2  = false,       -- der Ersatz gilt (erster Wert wird nicht geliefert)
+    alt      = {0, 0},          -- Telemetrie: ID, Parameter
+    spdMode  = 0, altMode = 0,  -- 0 = automatisch, 1 = aus, 2 = fest gewählt
+    spdName  = "", altName = "",    -- gefundene Quelle fürs Menü
+    spdSrc   = 0,           -- 0 = keine, 1 = calca-Spd, 2 = Telemetrie, 3 = GPS
+    altSrc   = 0,           -- 0 = keine, 1 = calca-Peak, 2 = Telemetrie
+    vSpd     = 0, spdOk = false, spdUnit = "",
+    vAlt     = 0, altOk = false, altUnit = "m",
+    alt0     = nil,         -- Höhe aus der Telemetrie beim Start des Fluges
+    vAcc     = 0, accOk = false,
+    accSrc   = false,       -- es gibt eine Quelle der Beschleunigung
+    accRow   = false,       -- die Zeilen enthalten die Beschleunigung
+    accHi    = nil, accLo = nil,    -- Extremwerte seit dem letzten Messwert
     -- aktuelle Messwerte, von updateSlow/updateDrive/updateBox geliefert
     vDrive   = 0, vFull = 0, driveOk = false, driveOff = false,
     vQ       = 0, vAnt = 0, -- nur für die Flugerkennung der Variante Simple
@@ -1031,8 +1106,7 @@ local stat = {
     hadLink   = false,      -- in diesem Flug war schon ein Empfänger verbunden
     lostSince = 0,          -- seit wann kein Empfänger mehr verbunden ist
     markT     = 0,          -- Beginn der Wartezeit vor dem Flugende, siehe
-    markN     = 0,          -- statMark(): Zeit, Stützstellen, Antennenmaximum
-    markAntHi = 0
+    markN     = 0           -- statMark(): Zeit und Stützstellen
 }
 
 -- v-3.7: Lebenszeichen der anderen calca-Apps, je Name der Export-Tabelle:
@@ -1129,6 +1203,8 @@ local function updateTimer(now)
         st.rxVoltMin = nil
         st.aMax      = nil          -- auch die Schleppzeiger der Beschleunigung
         st.aMin      = nil
+        st.sMax      = nil          -- und die höchste Geschwindigkeit (v-3.9)
+        st.sRef      = nil
         st.shownSec  = -1
         st.lastSlow  = -100000      -- Min-Anzeige sofort neu aufbauen
     end
@@ -1275,6 +1351,7 @@ local function updateSlow(now)
     local u = t.rx1Voltage or 0
     -- Empfänger 2 (z.B. an der Central Box): nur wenn er sich meldet
     local q2 = math.floor(t.rx2Percent or 0)
+    local u2 = t.rx2Voltage or 0
     -- Antennenwerte: Rohwerte des Senders
     local raw = sig.raw
     local rs = t.RSSI
@@ -1350,6 +1427,12 @@ local function updateSlow(now)
     -- der Variante Simple: Q und der schwächste Antennenwert.
     stat.rx2on = (q2 > 0)
     stat.rx1on = (q > 0)                -- v-3.7
+    -- v-3.8: Empfängerspannung für die Statistics, bei zwei Empfängern die
+    -- tiefere (ein Wert bis 0.5 V gilt als nicht gemessen)
+    local uv = 0
+    if q > 0 and u > 0.5 then uv = u end
+    if q2 > 0 and u2 > 0.5 and (uv == 0 or u2 < uv) then uv = u2 end
+    stat.vRx, stat.rxOk = uv, (uv > 0)
     stat.link  = (q > 0 or q2 > 0)      -- v-3.7: mindestens ein Empfänger
     stat.vQ, stat.vAnt = q, raw[1]
     if raw[2] < stat.vAnt then stat.vAnt = raw[2] end
@@ -1821,6 +1904,7 @@ local function updateSpd()
     if st.demo then g = DEMO_S end
     if type(g) ~= "table" then
         d.sTitle, d.sVal, d.sSub, d.sLvl = "calca-Spd", "---", trans11.notRunning, 2
+        d.sMax, d.sMaxS = "", ""
         return
     end
     -- v-3.7: Sind die Alarme in calca-Spd ausgeschaltet, steht das im Titel
@@ -1830,8 +1914,10 @@ local function updateSpd()
             st.spdOffTitle = "Speed  " .. (trans11.alarmOff or "alarm off")
         end
         d.sTitle = st.spdOffTitle
+        d.sShort = trans11.alarmOff or "alarm off"
     else
         d.sTitle = "Speed"
+        d.sShort = "Speed"
     end
     local v, vMin = g.speed or 0, g.minSpeed or 0
     local unit = g.unit or ""
@@ -1852,6 +1938,31 @@ local function updateSpd()
     if g.sensorAssigned == false and g.simulation ~= true
         and (g.simulation == false or v == 0) then
         d.sVal, d.sLvl = "---", 0
+    else
+        -- v-3.9: höchste Geschwindigkeit des Fluges. Gezählt wird der Wert
+        -- jedes langsamen Durchlaufs. calca-Spd führt selbst ein Maximum
+        -- seit seinem Start (maxSpeed): Steigt es, ist das eine Spitze aus
+        -- diesem Flug, auch wenn sie zwischen zwei Durchläufen lag.
+        if st.sMax == nil or v > st.sMax then st.sMax = v end
+        local m = g.maxSpeed
+        if type(m) == "number" then
+            if st.sRef == nil then
+                st.sRef = m
+            elseif m > st.sRef then
+                st.sRef = m
+                if m > st.sMax then st.sMax = m end
+            end
+        end
+    end
+    if st.sMax == nil then
+        d.sMax, d.sMaxS = "", ""
+    else
+        if unit == "kmh" then
+            d.sMaxS = string.format("max %d", math.floor(st.sMax + 0.5))
+        else
+            d.sMaxS = string.format("max %.1f", st.sMax)
+        end
+        d.sMax = "(" .. d.sMaxS .. ")"
     end
 end
 
@@ -1947,14 +2058,14 @@ local function accelPlace()
 end
 
 -- Art eines Telemetriewerts nach seinem Label: 2 = Beschleunigung in der
--- Z-Achse ("Beschl. Z", "Beschleun. Z", "BesZ", "Acc Z", "Accel. Z",
+-- Z-Achse ("Beschl. Z", "Beschleun. Z", "BesZ", "Acc Z", "Acc_Z", "Accel. Z",
 -- "G-Force Z", "G Z"), 1 = Gesamtwert ("G-Force", "G-Kraft", so beim
 -- Assist-Empfänger), 0 = keine Beschleunigung.
 local function accelLabelKind(label)
     if type(label) ~= "string" then return 0 end
     local l = string.lower(label)
-    if string.find(l, "besch[%a%.]*%s*z$") or l == "besz"
-        or string.find(l, "acc[%a%.]*%s*z$")
+    if string.find(l, "besch[%a%.]*[%s_]*z$") or l == "besz"
+        or string.find(l, "acc[%a%.]*[%s_]*z$")
         or string.find(l, "g[%s%-]*force[%s%-]*z$")
         or string.find(l, "g[%s%-]*kraft[%s%-]*z$")
         or string.find(l, "^g[%s%-]*z$") then
@@ -2056,15 +2167,25 @@ end
 -- Schleppzeiger der Beschleunigung (tiefster und höchster Wert) mitführen. Läuft in jedem Durchlauf, damit
 -- kurze Spitzen nicht verloren gehen; der Text dazu entsteht in updateAccel().
 local function trackAccel()
-    if d.aCell == 0 then return end
+    -- v-3.8: auch für die Zeile der Statistics (nur während des Fluges)
+    local cell = (d.aCell ~= 0)
+    local row = (stat.accRow and stat.state == 2)
+    if not cell and not row then return end
     local v, _
     if st.demo then
         v = DEMO_E.g
     else
         _, v = accelRead()
     end
-    if v and (st.aMax == nil or v > st.aMax) then st.aMax = v end
-    if v and (st.aMin == nil or v < st.aMin) then st.aMin = v end
+    if not v then return end
+    if cell then
+        if st.aMax == nil or v > st.aMax then st.aMax = v end
+        if st.aMin == nil or v < st.aMin then st.aMin = v end
+    end
+    if row then
+        if stat.accHi == nil or v > stat.accHi then stat.accHi = v end
+        if stat.accLo == nil or v < stat.accLo then stat.accLo = v end
+    end
 end
 
 -- Engine: Drehzahl und Temperaturen direkt aus der Telemetrie übernehmen
@@ -2119,42 +2240,262 @@ end
 -- STATISTICS: Aufzeichnung (läuft in loop)
 -- ============================================================================
 
--- Zeilen passend zur Variante und zur Zahl der Empfänger anlegen.
--- kind: 1 = Antrieb, 3 = Antennen von Empfänger 1, 5 = Antennen von
--- Empfänger 2, 4 = Box-Strom. Pro Stützstelle werden abgelegt:
---   Antrieb, Box:  a = Mittelwert, b = Höchstwert
---   Antennen:      a = Antenne 1,  b = Antenne 2 (Mittel der Rohwerte),
---                  c = tiefster Rohwert der beiden Antennen
--- Löscht die bisherige Aufzeichnung.
+-- v-3.8: Höchstens STAT_ROWS Zeilen (gezeigt werden auf dem DS/DC-24 die
+-- ersten vier, siehe printStats), nach Priorität: 1 Signal (Schnitt aller
+-- Antennen), 2 Empfängerspannung, 3 Antrieb (Strom bzw. Fuel Flow), 4 Strom
+-- der Empfangsanlage (calca-Box, beide Eingänge zusammen),
+-- 5 Geschwindigkeit, 6 Höhe, 7 Beschleunigung. Was es im Modell nicht gibt,
+-- fällt weg; die Zeilen füllen zusammen die Seite.
+-- Pro Stützstelle werden abgelegt: a = Mittelwert, b = Höchstwert,
+-- c = tiefster Wert.
+
+-- Art eines Telemetriewerts nach Label, Einheit und Gerät (klein geschrieben).
+-- Geschwindigkeit: 2 = gegenüber der Luft, 1 = GPS (über Grund), 0 = keine.
+local function speedKind(label, unit, dev)
+    if type(label) ~= "string" then return 0 end
+    local u = string.lower(unit or "")
+    if not (u == "km/h" or u == "kmh" or u == "kph" or u == "m/s" or u == "ms"
+        or u == "mph" or u == "kt" or u == "kts" or u == "kn") then
+        return 0
+    end
+    local l = string.lower(label)
+    if string.find(l, "max") or string.find(l, "min") or string.find(l, "vario")
+        or string.find(l, "climb") or string.find(l, "steig") or string.find(l, "sink")
+        or (string.find(l, "wind") and not string.find(l, "geschw")) then
+        return 0        -- "Geschwind." enthält "wind" und ist doch gemeint
+    end
+    if string.find(l, "gps") or string.find(l, "ground") or string.find(l, "grund") then
+        return 1
+    end
+    if string.find(l, "air") or string.find(l, "luft") or string.find(l, "pitot")
+        or string.find(l, "stau") or string.find(l, "velocity") or string.find(l, "tas")
+        or string.find(l, "ias") then
+        return 2
+    end
+    if string.find(l, "speed") or string.find(l, "geschw") or l == "v" then
+        if string.find(dev, "gps") or string.find(dev, "logger") then return 1 end
+        return 2
+    end
+    return 0
+end
+
+-- Höhe: 3 = relative Höhe, 2 = Höhe eines Varios, 1 = Höhe eines GPS, 0 = keine
+local function altKind(label, unit, dev)
+    if type(label) ~= "string" then return 0 end
+    local u = string.lower(unit or "")
+    if not (u == "m" or u == "ft") then return 0 end
+    local l = string.lower(label)
+    if string.find(l, "max") or string.find(l, "min") or string.find(l, "abs")
+        or string.find(l, "dist") or string.find(l, "entf") then
+        return 0
+    end
+    if not (string.find(l, "alt") or string.find(l, "^h[^%s]*he")
+        or string.find(l, "rel[%.%s]*h") or string.find(l, "height")) then
+        return 0
+    end
+    if string.find(l, "rel") then return 3 end
+    if string.find(dev, "gps") or string.find(dev, "logger") then return 1 end
+    return 2
+end
+
+-- Quellen für Geschwindigkeit und Höhe aus der Sensorliste des Modells
+-- festlegen. cfg.eng[13]/[14] (Geschwindigkeit) und [15]/[16] (Höhe):
+-- 0/0 = automatisch suchen, 0/1 = aus, sonst fest gewählter Wert.
+-- Geschwindigkeit automatisch: der Wert gegenüber der Luft geht vor; dazu
+-- wird die GPS-Geschwindigkeit als Ersatz gemerkt, falls der erste Wert zwar
+-- im Modell steht, aber nicht geliefert wird (siehe updateStatValues).
+-- Läuft nur beim Start und im Menü, nie im Flug.
+local function statScan(sensors)
+    local e, sp, al = cfg.eng, stat.spd, stat.alt
+    sp[1], sp[2], sp[3], sp[4], sp[5] = 0, 0, false, 0, 0
+    al[1], al[2] = 0, 0
+    stat.spdName, stat.altName = "", ""
+    stat.spdMode, stat.altMode = 0, 0
+    stat.spdUse2 = false
+    if e[13] ~= 0 then
+        stat.spdMode = 2
+        sp[1], sp[2] = e[13], e[14]
+    elseif e[14] ~= 0 then
+        stat.spdMode = 1
+    end
+    if e[15] ~= 0 then
+        stat.altMode = 2
+        al[1], al[2] = e[15], e[16]
+    elseif e[16] ~= 0 then
+        stat.altMode = 1
+    end
+    if not sensors then sensors = system.getSensors() end
+    if not sensors then return end
+    -- Automatisch: der erste Wert gegenüber der Luft und der erste vom GPS
+    local air, gps, ra = "", "", 0
+    for _, s in ipairs(sensors) do
+        if s.param > 0 then
+            local dev = string.lower(s.sensorName or "")
+            local k = speedKind(s.label, s.unit, dev)
+            if stat.spdMode == 2 then
+                -- fest gewählt: nur vermerken, ob es eine GPS-Geschwindigkeit ist
+                if s.id == sp[1] and s.param == sp[2] then sp[3] = (k == 1) end
+            elseif stat.spdMode == 0 then
+                if k == 2 and air == "" then
+                    sp[1], sp[2] = s.id, s.param
+                    air = string.format("%s: %s", s.sensorName or "?", s.label)
+                elseif k == 1 and gps == "" then
+                    sp[4], sp[5] = s.id, s.param
+                    gps = string.format("%s: %s", s.sensorName or "?", s.label)
+                end
+            end
+            if stat.altMode == 0 then
+                k = altKind(s.label, s.unit, dev)
+                if k > ra then
+                    ra = k
+                    al[1], al[2] = s.id, s.param
+                    stat.altName = string.format("%s: %s", s.sensorName or "?", s.label)
+                end
+            end
+        end
+    end
+    if stat.spdMode == 0 then
+        if air == "" then
+            -- nur GPS: es ist die erste und einzige Quelle
+            sp[1], sp[2], sp[3], sp[4], sp[5] = sp[4], sp[5], (gps ~= ""), 0, 0
+            stat.spdName = gps
+        elseif gps ~= "" then
+            stat.spdName = air .. ", " .. gps
+        else
+            stat.spdName = air
+        end
+    end
+end
+
+-- Geschwindigkeit, Höhe und Beschleunigung für die Statistics holen, bei
+-- jedem langsamen Durchlauf. Geschwindigkeit: calca-Spd, wenn es läuft und
+-- einen Sensor hat, sonst die Telemetrie (stat.spd). Höhe: calca-Peak, sonst
+-- die Telemetrie (stat.alt). Es wird nichts umgerechnet.
+local function updateStatValues()
+    local src, ok, v, unit = 0, false, 0, stat.spdUnit
+    if stat.spdMode == 0 then
+        if not cur.spd then checkSource("calca-Spd_G") end
+        local g = exportTable("calca-Spd_G")
+        if st.demo and cur.spd then g = DEMO_S end
+        if type(g) == "table" and g.sensorAssigned ~= false then
+            src, ok, v, unit = 1, true, g.speed or 0, g.unit or ""
+        end
+    end
+    local sp = stat.spd
+    if src == 0 and sp[1] ~= 0 then
+        local s = system.getSensorByID(sp[1], sp[2])
+        local gps = sp[3]
+        -- Wird der Wert gegenüber der Luft nicht geliefert, gilt die
+        -- GPS-Geschwindigkeit. Entschieden wird ausserhalb des Fluges; im
+        -- Flug bleibt es bei der Quelle vom Start.
+        if sp[4] ~= 0 then
+            if stat.state ~= 2 then
+                stat.spdUse2 = not (s and s.valid and s.value)
+            end
+            if stat.spdUse2 then
+                s = system.getSensorByID(sp[4], sp[5])
+                gps = true
+            end
+        end
+        src = 2
+        if gps then src = 3 end
+        if s and s.valid and s.value then
+            ok, v, unit = true, s.value, s.unit or ""
+        end
+    end
+    stat.spdSrc, stat.spdOk, stat.vSpd, stat.spdUnit = src, ok, v, unit
+
+    src, ok, v, unit = 0, false, 0, stat.altUnit
+    if stat.altMode == 0 then
+        if not cur.peak then checkSource("calca-Peak_G") end
+        local g = exportTable("calca-Peak_G")
+        if st.demo and cur.peak then g = DEMO_P end
+        if type(g) == "table" and g.sensorAssigned ~= false then
+            src, ok, v, unit = 1, true, g.altitude or 0, "m"
+        end
+    end
+    if src == 0 and stat.alt[1] ~= 0 then
+        src = 2
+        local s = system.getSensorByID(stat.alt[1], stat.alt[2])
+        if s and s.valid and s.value then
+            ok, v, unit = true, s.value, s.unit or ""
+        end
+    end
+    stat.altSrc, stat.altOk, stat.vAlt, stat.altUnit = src, ok, v, unit
+
+    local has, a = accelRead()
+    if st.demo and has then a = DEMO_E.g end
+    stat.accSrc = (has == true)
+    stat.accOk = (a ~= nil)
+    stat.vAcc = a or 0
+end
+
+-- Kennzahl der Zeilen, die es jetzt gäbe (Summe: 1 Signal und
+-- Empfängerspannung, 2 Antrieb, 4 Box, 8 Geschwindigkeit, 16 Höhe,
+-- 32 Beschleunigung, 64 Geschwindigkeit vom GPS)
+local function statMask()
+    local m = 1
+    if cur.drive ~= DRIVE_NONE then m = m + 2 end
+    if cur.box then m = m + 4 end
+    if stat.spdSrc ~= 0 then m = m + 8 end
+    if stat.altSrc ~= 0 then m = m + 16 end
+    if stat.accSrc then m = m + 32 end
+    if stat.spdSrc == 3 then m = m + 64 end
+    return m
+end
+
+-- Labels von Geschwindigkeit und Höhe: die Einheit kommt von der Quelle und
+-- ist erst mit dem ersten gültigen Wert bekannt. Die GPS-Geschwindigkeit
+-- heisst "GPS" statt "Speed" (sie gilt gegenüber dem Boden, nicht der Luft).
+local function statLabels()
+    for i = 1, #stat.series do
+        local s = stat.series[i]
+        if s.kind == 5 and s.u ~= stat.spdUnit then
+            local u = stat.spdUnit
+            s.u = u
+            s.label = (trans11.statSpeed or "Speed") .. " " .. u
+            if stat.spdSrc == 3 then
+                s.label = (trans11.statGps or "GPS") .. " " .. u
+            end
+            s.fmt = "%d"
+            if u == "m/s" or u == "ms" then s.fmt = "%.1f" end
+        elseif s.kind == 6 and s.u ~= stat.altUnit then
+            s.u = stat.altUnit
+            s.label = (trans11.altitude or "Alt") .. " " .. s.u
+        end
+    end
+end
+
+-- Zeilen nach Priorität anlegen. Löscht die bisherige Aufzeichnung.
 local function statRows()
     local list = {}
     local function add(kind, label, fmt)
-        list[#list + 1] = {kind = kind, label = label, fmt = fmt, scale = 1,
-            a = {}, b = {}, c = {}, sumA = 0, sumB = 0, cnt = 0, pk = nil,
-            lo = nil, hi = nil, lo2 = nil, hi2 = nil, t1 = "", t2 = ""}
+        if #list >= STAT_ROWS then return end
+        list[#list + 1] = {kind = kind, label = label, fmt = fmt, base = 0,
+            scale = 1, full = 0, a = {}, b = {}, c = {}, sumA = 0, cnt = 0,
+            pk = nil, pn = nil, lo = nil, hi = nil, t1 = "", t2 = ""}
     end
+    add(1, trans11.statSignal or "Signal", "%d")
+    add(2, trans11.statRx or "Rx V", "%.1f V")
     if cur.drive == DRIVE_TURB or cur.drive == DRIVE_GAS then
-        add(1, "Flow mL/min", "%d")
+        add(3, "Flow mL/min", "%d")
     elseif cur.drive ~= DRIVE_NONE then
-        add(1, trans11.statCurrent, "%.1f A")
+        add(3, trans11.statCurrent, "%.1f A")
     end
-    if stat.rx2 then
-        add(3, trans11.statAntenna .. " Rx1", "%d")
-        add(5, trans11.statAntenna .. " Rx2", "%d")
-    else
-        add(3, trans11.statAntenna, "%d")
-    end
-    if cur.box then
-        add(4, trans11.statBox, "%.1f A")
-    end
+    if cur.box then add(4, trans11.statBox, "%.1f A") end
+    if stat.spdSrc ~= 0 then add(5, "", "%d") end
+    if stat.altSrc ~= 0 then add(6, "", "%d") end
+    if stat.accSrc then add(7, (trans11.statAccel or "Accel.") .. " G", "%.1f") end
     stat.series = list
     stat.n = 0
     stat.spanMs = 0
+    stat.mask = statMask()
+    stat.accRow = (list[#list].kind == 7)
+    statLabels()
 end
 
 -- Statistics zurücksetzen (Start der App, andere Variante)
 local function statSetup()
-    stat.rx2 = stat.rx2on
     statRows()
     stat.state = 0
     stat.since = 0              -- v-3.7: keine angefangene Bedingung mitnehmen
@@ -2165,31 +2506,33 @@ end
 local function statBegin(now)
     st.aMax       = nil         -- Schleppzeiger der Beschleunigung beginnen neu
     st.aMin       = nil
-    if stat.rx2 ~= stat.rx2on then
-        stat.rx2 = stat.rx2on
-        statRows()
-    end
+    st.sMax       = nil         -- ebenso die höchste Geschwindigkeit (v-3.9)
+    st.sRef       = nil
+    -- v-3.8: Zeilen an das anpassen, was es jetzt gibt
+    if statMask() ~= stat.mask then statRows() end
     stat.state    = 2
     stat.t0       = now
     stat.n        = 0
     stat.spanMs   = 0
-    stat.antHi    = 0
     stat.bucketMs = STAT_BUCKET_MS
     stat.bucketT0 = now
     stat.shownSec = -1
     stat.hadLink  = false       -- v-3.7
     stat.lostSince = 0
+    stat.alt0     = nil         -- Höhe aus der Telemetrie zählt ab dem Start
+    stat.accHi, stat.accLo = nil, nil
     for i = 1, #stat.series do
         local s = stat.series[i]
-        s.lo, s.hi, s.lo2, s.hi2 = nil, nil, nil, nil
-        s.sumA, s.sumB, s.cnt = 0, 0, 0
-        s.pk = nil
+        s.lo, s.hi = nil, nil
+        s.sumA, s.cnt = 0, 0
+        s.pk, s.pn = nil, nil
+        s.base, s.scale, s.full = 0, 1, 0
         s.t1, s.t2 = "", ""
     end
 end
 
--- Laufende Stützstelle abschliessen: Mittelwert und Höchstwert bzw. die
--- Mittelwerte der beiden Antennen ablegen
+-- Laufende Stützstelle abschliessen: Mittelwert, Höchstwert und tiefsten
+-- Wert ablegen
 local function statClose()
     if stat.n >= STAT_BUCKETS then
         -- Speicher voll: je zwei Stützstellen zusammenlegen, Dauer verdoppeln
@@ -2197,19 +2540,14 @@ local function statClose()
         for i = 1, #stat.series do
             local s = stat.series[i]
             local a, b, c = s.a, s.b, s.c
-            local ant = (s.kind == 3 or s.kind == 5)
             for k = 1, half do
                 a[k] = (a[2 * k - 1] + a[2 * k]) / 2
                 local x, y = b[2 * k - 1], b[2 * k]
-                if ant then
-                    b[k] = (x + y) / 2
-                    x, y = c[2 * k - 1], c[2 * k]
-                    if y < x then x = y end
-                    c[k] = x
-                else
-                    if y > x then x = y end
-                    b[k] = x
-                end
+                if y > x then x = y end
+                b[k] = x
+                x, y = c[2 * k - 1], c[2 * k]
+                if y < x then x = y end
+                c[k] = x
             end
         end
         stat.n = half
@@ -2224,65 +2562,75 @@ local function statClose()
         local s = stat.series[i]
         local c = s.cnt
         if c < 1 then c = 1 end
-        if s.pk == nil then s.pk = 0 end
         s.a[stat.n] = s.sumA / c
-        if s.kind == 3 or s.kind == 5 then
-            s.b[stat.n] = s.sumB / c
-            s.c[stat.n] = s.pk
-        else
-            s.b[stat.n] = s.pk
-        end
-        s.sumA, s.sumB, s.cnt = 0, 0, 0
-        s.pk = nil
+        s.b[stat.n] = s.pk or 0
+        s.c[stat.n] = s.pn or 0
+        s.sumA, s.cnt = 0, 0
+        s.pk, s.pn = nil, nil
     end
 end
 
 -- Messwerte übernehmen: Extremwerte des Fluges und Summen der laufenden
--- Stützstelle. Die Antennen zählen mit ihren Rohwerten.
+-- Stützstelle. Gilt ein Wert nicht (Empfänger nicht verbunden, App läuft
+-- nicht, Sensor ohne gültigen Wert), zählt er als 0 zur Kurve, aber nicht
+-- zu den Extremwerten.
 local function statSample(now)
     local raw = sig.raw
     for i = 1, #stat.series do
         local s = stat.series[i]
-        local v, v2, scale
-        -- v-3.7: live = der Messwert gilt. Antennen: der Empfänger ist
-        -- verbunden; Antrieb und Box: die App läuft. Werte ohne Verbindung
-        -- zählen als 0 zur Kurve, aber nicht zu den Extremwerten.
-        local live
-        if s.kind == 1 then
-            v, scale, live = stat.vDrive, stat.vFull, stat.driveOk
-        elseif s.kind == 4 then
-            v, scale, live = stat.vBox, stat.vBoxScale, stat.boxOk
-        elseif s.kind == 3 then
-            v, v2, live = raw[1], raw[2], stat.rx1on
+        local k = s.kind
+        local v, live, hi, lo = 0, false, nil, nil
+        if k == 1 then
+            -- Signal: Schnitt der Rohwerte aller Antennen der verbundenen
+            -- Empfänger (zwei oder vier)
+            local n = 0
+            if stat.rx1on then
+                v = raw[1] + raw[2]
+                n = 2
+            end
+            if stat.rx2on then
+                v = v + raw[3] + raw[4]
+                n = n + 2
+            end
+            if n > 0 then
+                v = v / n
+                live = true
+            end
+        elseif k == 2 then
+            v, live = stat.vRx, stat.rxOk
+        elseif k == 3 then
+            v, live = stat.vDrive, stat.driveOk
+            if stat.vFull > s.full then s.full = stat.vFull end
+        elseif k == 4 then
+            v, live = stat.vBox, stat.boxOk
+            if stat.vBoxScale > s.full then s.full = stat.vBoxScale end
+        elseif k == 5 then
+            v, live = stat.vSpd, stat.spdOk
+        elseif k == 6 then
+            v, live = stat.vAlt, stat.altOk
+            if live and stat.altSrc == 2 then
+                -- Höhe aus der Telemetrie: gegenüber dem Wert beim Start
+                if stat.alt0 == nil then stat.alt0 = v end
+                v = v - stat.alt0
+            end
         else
-            v, v2, live = raw[3], raw[4], stat.rx2on
+            -- Beschleunigung: Extremwerte aus jedem Loop (trackAccel)
+            v, live = stat.vAcc, stat.accOk
+            hi, lo = stat.accHi, stat.accLo
+            stat.accHi, stat.accLo = nil, nil
         end
         if not live then
-            v = 0
-            if v2 ~= nil then v2 = 0 end
+            v, hi, lo = 0, 0, 0
         else
-            if s.lo == nil or v < s.lo then s.lo = v end
-            if s.hi == nil or v > s.hi then s.hi = v end
+            if hi == nil or v > hi then hi = v end
+            if lo == nil or v < lo then lo = v end
+            if s.lo == nil or lo < s.lo then s.lo = lo end
+            if s.hi == nil or hi > s.hi then s.hi = hi end
         end
         s.sumA = s.sumA + v
         s.cnt = s.cnt + 1
-        if v2 == nil then
-            if s.pk == nil or v > s.pk then s.pk = v end
-            -- Skala: Endwert der Quelle, mindestens aber das Maximum des Fluges
-            if s.hi ~= nil and scale < s.hi then scale = s.hi end
-            if scale <= 0 then scale = 1 end
-            s.scale = scale
-        else
-            if live then
-                if s.lo2 == nil or v2 < s.lo2 then s.lo2 = v2 end
-                if s.hi2 == nil or v2 > s.hi2 then s.hi2 = v2 end
-                if s.hi > stat.antHi then stat.antHi = s.hi end
-                if s.hi2 > stat.antHi then stat.antHi = s.hi2 end
-            end
-            s.sumB = s.sumB + v2
-            if v2 < v then v = v2 end
-            if s.pk == nil or v < s.pk then s.pk = v end
-        end
+        if s.pk == nil or hi > s.pk then s.pk = hi end
+        if s.pn == nil or lo < s.pn then s.pn = lo end
     end
 
     if now - stat.bucketT0 >= stat.bucketMs then
@@ -2291,8 +2639,52 @@ local function statSample(now)
     end
 end
 
--- Texte für Kopfzeile und Extremwerte sowie die Skala der Antennen, einmal
--- pro Sekunde und am Flugende
+-- Runder Endwert einer Skala: 10, 20, 50, 100, 200, 500 ...
+local function niceTop(x)
+    local m = 10
+    while x > m and m < 1000000 do
+        if x <= 2 * m then return 2 * m end
+        if x <= 5 * m then return 5 * m end
+        m = m * 10
+    end
+    return m
+end
+
+-- Skala einer Zeile aus ihren Extremwerten: base = unterer, scale = oberer Rand
+local function statScale(s)
+    local k, lo, hi = s.kind, s.lo, s.hi
+    local base, top = 0, 1
+    if k == 1 then
+        -- Antennen: der nächste Zehner über dem Höchstwert
+        top = (math.floor(hi) // 10 + 1) * 10
+        if top < STAT_ANT_SCALE then top = STAT_ANT_SCALE end
+    elseif k == 2 then
+        -- Empfängerspannung: ganze Volt um den Bereich des Fluges, damit
+        -- Einbrüche sichtbar sind (die Grundlinie ist hier nicht 0 V)
+        base = math.floor(lo)
+        top = math.ceil(hi)
+        if top <= base then top = base + 1 end
+    elseif k == 3 or k == 4 then
+        -- Antrieb, Box: Endwert der Quelle, mindestens das Maximum des Fluges
+        top = s.full
+        if hi > top then top = hi end
+        if top <= 0 then top = 1 end
+    elseif k == 7 then
+        -- Beschleunigung: ganze G, mindestens von 0 bis 2
+        base = math.floor(lo)
+        if base > 0 then base = 0 end
+        top = math.ceil(hi)
+        if top < 2 then top = 2 end
+    else
+        -- Geschwindigkeit, Höhe: runder Endwert; unter 0 nur bei Bedarf
+        top = niceTop(hi)
+        if lo < 0 then base = -niceTop(-lo) end
+    end
+    s.base, s.scale = base, top
+end
+
+-- Texte für Kopfzeile und Extremwerte sowie die Skalen, einmal pro Sekunde
+-- und am Flugende
 local function statTexts(now, done)
     local sec = (now - stat.t0) // 1000
     if sec == stat.shownSec and not done then return end
@@ -2300,26 +2692,17 @@ local function statTexts(now, done)
     local label = trans11.statFlying
     if done then label = trans11.statFlight end
     stat.head = string.format("%s %02d:%02d", label, sec // 60, sec % 60)
-    -- Antennen: gemeinsame Skala, der nächste Zehner über dem Höchstwert
-    local as = (math.floor(stat.antHi) // 10 + 1) * 10
-    if as < STAT_ANT_SCALE then as = STAT_ANT_SCALE end
+    statLabels()
     for i = 1, #stat.series do
         local s = stat.series[i]
         if s.hi ~= nil then
-            if s.kind == 3 or s.kind == 5 then
-                s.scale = as
-                s.t1 = string.format("A1 %d - %d", math.floor(s.lo + 0.5), math.floor(s.hi + 0.5))
-                if s.hi2 ~= nil then
-                    s.t2 = string.format("A2 %d - %d", math.floor(s.lo2 + 0.5), math.floor(s.hi2 + 0.5))
-                end
-            else
-                local lo, hi = s.lo, s.hi
-                if s.fmt == "%d" then
-                    lo, hi = math.floor(lo + 0.5), math.floor(hi + 0.5)
-                end
-                s.t1 = "max " .. string.format(s.fmt, hi)
-                s.t2 = "min " .. string.format(s.fmt, lo)
+            statScale(s)
+            local lo, hi = s.lo, s.hi
+            if s.fmt == "%d" then
+                lo, hi = math.floor(lo + 0.5), math.floor(hi + 0.5)
             end
+            s.t1 = "max " .. string.format(s.fmt, hi)
+            s.t2 = "min " .. string.format(s.fmt, lo)
         end
     end
 end
@@ -2329,12 +2712,10 @@ end
 local function statMark(now)
     stat.markT = now
     stat.markN = stat.n
-    stat.markAntHi = stat.antHi
     for i = 1, #stat.series do
         local s = stat.series[i]
-        s.mLo, s.mHi, s.mLo2, s.mHi2 = s.lo, s.hi, s.lo2, s.hi2
-        s.mScale = s.scale
-        s.mSumA, s.mSumB, s.mCnt, s.mPk = s.sumA, s.sumB, s.cnt, s.pk
+        s.mLo, s.mHi = s.lo, s.hi
+        s.mSumA, s.mCnt, s.mPk, s.mPn = s.sumA, s.cnt, s.pk, s.pn
     end
 end
 
@@ -2345,11 +2726,9 @@ local function statFinish()
     stat.since = 0
     for i = 1, #stat.series do
         local s = stat.series[i]
-        s.lo, s.hi, s.lo2, s.hi2 = s.mLo, s.mHi, s.mLo2, s.mHi2
-        s.scale = s.mScale
-        s.sumA, s.sumB, s.cnt, s.pk = s.mSumA, s.mSumB, s.mCnt, s.mPk
+        s.lo, s.hi = s.mLo, s.mHi
+        s.sumA, s.cnt, s.pk, s.pn = s.mSumA, s.mCnt, s.mPk, s.mPn
     end
-    stat.antHi = stat.markAntHi
     if stat.n > stat.markN then stat.n = stat.markN end
     stat.spanMs = stat.n * stat.bucketMs
     -- angefangene Stützstelle noch übernehmen
@@ -2411,9 +2790,8 @@ local function updateStats(now)
         statSample(now)
         statTexts(now, false)
     else
-        -- Vor dem ersten Flug: Zeilen an die Zahl der Empfänger anpassen
-        if stat.state == 0 and stat.rx2 ~= stat.rx2on then
-            stat.rx2 = stat.rx2on
+        -- Vor dem ersten Flug: Zeilen an das anpassen, was es gibt (v-3.8)
+        if stat.state == 0 and statMask() ~= stat.mask then
             statRows()
         end
         -- Start: Bedingung muss ohne Unterbruch anstehen. Die alte Auswertung
@@ -2454,6 +2832,7 @@ local function loop()
             if cur.log then updateLog(now) end
             if cur.engine then updateEngine() end
             updateAccel()
+            updateStatValues()
             updateStats(now)
         end
     end
@@ -3260,7 +3639,25 @@ local function printTelemetry(width, height)
     -- sonst die Beschleunigung (wenn rechts die Höhe steht), sonst die
     -- Modellzeit. Rechts: Höhe, sonst die Beschleunigung, sonst der Senderakku.
     if cur.spd then
-        drawCell(p, cw, yBot, cw, d.sTitle, d.sVal, d.sSub, d.sLvl)
+        if d.sMax == "" then
+            drawCell(p, cw, yBot, cw, d.sTitle, d.sVal, d.sSub, d.sLvl)
+        else
+            -- v-3.9: Titel am linken Rand, rechts in Klammern die höchste
+            -- Geschwindigkeit des Fluges. Hat der lange Titel (Alarm aus)
+            -- daneben nicht Platz, steht der kurze.
+            drawCell(p, cw, yBot, cw, "", d.sVal, d.sSub, d.sLvl)
+            setCol(p.dim)
+            local title, max = d.sTitle, d.sMax
+            local room = cw - 9             -- Feld ohne Ränder und Abstand
+            if lcd.getTextWidth(FONT_MINI, title) + lcd.getTextWidth(FONT_MINI, max) > room then
+                title = d.sShort
+                if lcd.getTextWidth(FONT_MINI, title) + lcd.getTextWidth(FONT_MINI, max) > room then
+                    max = d.sMaxS           -- ohne Klammern
+                end
+            end
+            lcd.drawText(cw + 3, yBot, title, FONT_MINI)
+            lcd.drawText(2 * cw - 3 - lcd.getTextWidth(FONT_MINI, max), yBot, max, FONT_MINI)
+        end
     elseif cur.log then
         drawLog(p, cw, yBot, cw)
     elseif d.aCell == 2 then
@@ -3281,12 +3678,14 @@ end
 -- STATISTICS: Anzeige (zweites Vollbild-Fenster, nur zeichnen)
 -- ============================================================================
 
--- Kurve durch n Stützstellen, jede in der Mitte ihres Abschnitts. Mit dem
--- Renderer als Linienzug in Stücken zu STAT_CHUNK Punkten (das letzte Paar
--- eines Stücks beginnt das nächste), sonst aus einzelnen Linien.
-local function drawCurve(v, n, xg, yb, wg, hg, scale, thick)
+-- Kurve durch n Stützstellen, jede in der Mitte ihres Abschnitts. Die Skala
+-- reicht von base (Grundlinie) bis scale. Mit dem Renderer als Linienzug in
+-- Stücken zu STAT_CHUNK Punkten (das letzte Paar eines Stücks beginnt das
+-- nächste), sonst aus einzelnen Linien.
+local function drawCurve(v, n, xg, yb, wg, hg, base, scale, thick)
+    local f = hg / (scale - base)
     if n == 1 then
-        local h = math.floor(hg * v[1] / scale + 0.5)
+        local h = math.floor(f * (v[1] - base) + 0.5)
         if h > hg then h = hg elseif h < 0 then h = 0 end
         lcd.drawLine(xg + 1, yb - h, xg + 4, yb - h)
         return
@@ -3298,7 +3697,7 @@ local function drawCurve(v, n, xg, yb, wg, hg, scale, thick)
             if e > n then e = n end
             ren:reset()
             for j = k, e do
-                local h = hg * v[j] / scale
+                local h = f * (v[j] - base)
                 if h > hg then h = hg elseif h < 0 then h = 0 end
                 ren:addPoint(xg + 1 + (2 * j - 1) * wg // (2 * n), yb - h)
             end
@@ -3309,7 +3708,7 @@ local function drawCurve(v, n, xg, yb, wg, hg, scale, thick)
     end
     local x0, y0 = 0, 0
     for j = 1, n do
-        local h = math.floor(hg * v[j] / scale + 0.5)
+        local h = math.floor(f * (v[j] - base) + 0.5)
         if h > hg then h = hg elseif h < 0 then h = 0 end
         local x = xg + 1 + (2 * j - 1) * wg // (2 * n)
         if j > 1 then lcd.drawLine(x0, y0, x, yb - h) end
@@ -3318,13 +3717,12 @@ local function drawCurve(v, n, xg, yb, wg, hg, scale, thick)
 end
 
 -- Gedämpftes Band von der Kurve lo bis zur Kurve hi, pro Stützstelle ein
--- Rechteck. Mit hi2 gilt oben der tiefere der beiden Werte.
-local function drawBand(lo, hi, hi2, n, xg, yb, wg, hg, scale)
+-- Rechteck
+local function drawBand(lo, hi, n, xg, yb, wg, hg, base, scale)
+    local f = hg / (scale - base)
     for k = 1, n do
-        local top = hi[k]
-        if hi2 and hi2[k] < top then top = hi2[k] end
-        local h1 = math.floor(hg * lo[k] / scale + 0.5)
-        local h2 = math.floor(hg * top / scale + 0.5)
+        local h1 = math.floor(f * (lo[k] - base) + 0.5)
+        local h2 = math.floor(f * (hi[k] - base) + 0.5)
         if h2 > hg then h2 = hg end
         if h1 < 0 then h1 = 0 end
         if h2 > h1 then
@@ -3338,7 +3736,8 @@ local function printStats(width, height)
     local p = PALETTE[cfg.bgWhite] or PALETTE[0]
     setCol(p.bg)
     lcd.drawFilledRectangle(0, 0, width, height)
-    if height > TALL_LIMIT then
+    local tall = (height > TALL_LIMIT)  -- hohes Fenster: DS/DC-24 II
+    if tall then
         height = height - TALL_HIDDEN
     end
 
@@ -3355,29 +3754,34 @@ local function printStats(width, height)
 
     local rows = #stat.series
     if rows == 0 then return end
-    local rowH = (height - yTop - 2) // rows
-    if rowH > STAT_ROW_MAX then rowH = STAT_ROW_MAX end
+    local lp = fh.mini - 1                -- Zeilenabstand der Texte links
+    local avail = height - yTop - 2
+    -- v-3.8: Die Zeilen füllen die Seite. v-3.9: höchstens vier auf dem
+    -- DS/DC-24 und fünf auf dem DS/DC-24 II - und nur so viele, wie mit ihren
+    -- drei Textzeilen Platz haben (mindestens drei).
+    local most = STAT_ROWS_24
+    if tall then most = STAT_ROWS end
+    if rows > most then rows = most end
+    while rows > 3 and avail // rows < 3 * lp + 2 do rows = rows - 1 end
+    local rowH = avail // rows
     local xg = STAT_TEXT_W                -- linke Kante der Kurven
     local wg = width - xg - 4             -- Breite der Kurven
     local hg = rowH - 8                   -- Höhe der Kurven
-    local lp = fh.mini - 1                -- Zeilenabstand der Texte links
     local n = stat.n
     local live = stat.state >= 2 and n > 0
 
     for i = 1, rows do
         local s = stat.series[i]
+        local k = s.kind
         local y = yTop + 2 + (i - 1) * rowH
         local yb = y + 2 + hg             -- Grundlinie der Kurven
-        local ant = (s.kind == 3 or s.kind == 5)
 
-        -- Links: Label, darunter die Extremwerte (Antennen: in Kurvenfarbe)
+        -- Links: Label, darunter die Extremwerte
         local ty = y + (rowH - 3 * lp) // 2
         setCol(p.text)
         lcd.drawText(3, ty, s.label, FONT_MINI)
         if live then
-            if ant then setCol(p.bar) end
             lcd.drawText(3, ty + lp, s.t1, FONT_MINI)
-            if ant then setCol(p.ant2) end
             lcd.drawText(3, ty + 2 * lp, s.t2, FONT_MINI)
         end
 
@@ -3393,21 +3797,29 @@ local function printStats(width, height)
                 lcd.drawLine(x, yb + 1, x, yb + 3)
                 m = m + STAT_TICK_MS
             end
-            if ant then
-                -- Antennen: Band vom tiefsten Rohwert der Stützstelle bis zur
-                -- unteren Kurve, dann Antenne 2 und darüber Antenne 1
+            local base, scale = s.base, s.scale
+            if base < 0 then
+                -- Nulllinie, wenn die Skala unter 0 reicht
+                local h0 = math.floor(hg * (0 - base) / (scale - base) + 0.5)
+                lcd.drawLine(xg, yb - h0, xg + wg, yb - h0)
+            end
+            if k == 1 or k == 2 then
+                -- Signal, Empfängerspannung: gedämpftes Band vom tiefsten
+                -- Wert der Stützstelle bis zur Kurve (zeigt kurze Einbrüche)
                 setCol(p.fade)
-                drawBand(s.c, s.a, s.b, n, xg, yb, wg, hg, s.scale)
-                setCol(p.ant2)
-                drawCurve(s.b, n, xg, yb, wg, hg, s.scale, 2)
-            else
-                -- Antrieb, Box: Band vom Mittelwert bis zum Höchstwert der
-                -- Stützstelle, darüber die Kurve
+                drawBand(s.c, s.a, n, xg, yb, wg, hg, base, scale)
+            elseif k == 7 then
+                -- Beschleunigung: Band vom tiefsten bis zum höchsten Wert
                 setCol(p.peak)
-                drawBand(s.a, s.b, nil, n, xg, yb, wg, hg, s.scale)
+                drawBand(s.c, s.b, n, xg, yb, wg, hg, base, scale)
+            elseif k ~= 6 then
+                -- Antrieb, Box, Geschwindigkeit: Band vom Mittelwert bis zum
+                -- Höchstwert der Stützstelle
+                setCol(p.peak)
+                drawBand(s.a, s.b, n, xg, yb, wg, hg, base, scale)
             end
             setCol(p.bar)
-            drawCurve(s.a, n, xg, yb, wg, hg, s.scale, 2)
+            drawCurve(s.a, n, xg, yb, wg, hg, base, scale, 2)
         end
     end
 end
@@ -3449,9 +3861,10 @@ local function initForm(subform)
             end
         end, {width = 232})
 
-    -- Sensoren zuweisen: Engine (Drehzahl, Temperaturen) und Beschleunigung
+    -- Sensoren zuweisen: Engine (Drehzahl, Temperaturen), Beschleunigung
+    -- und die Quellen der Statistics (v-3.8, in jeder Variante)
     local showAccel = (accelPlace() > 0)
-    if cur.engine or showAccel then
+    do
         -- Alle Telemetriewerte des Modells; ids/params gehören zur Liste
         local list, ids, params = {"..."}, {0}, {0}
         local sensors = system.getSensors()
@@ -3467,6 +3880,7 @@ local function initForm(subform)
         end
         -- Quelle der Beschleunigung mit derselben Liste neu bestimmen
         if showAccel then accelScan(sensors) end
+        statScan(sensors)
         sensors = nil
 
         -- Eine Zeile: k = Platz der Sensor-ID in cfg.eng
@@ -3548,6 +3962,64 @@ local function initForm(subform)
             form.addRow(1)
             form.addLabel({label = trans11.accelHint or "", font = FONT_MINI})
         end
+
+        -- v-3.8 Statistics: Quellen für Geschwindigkeit (Plätze 13/14 in
+        -- cfg.eng) und Höhe (15/16). Auswahl: Automatisch, Aus oder ein
+        -- bestimmter Wert. Automatisch gilt calca-Spd bzw. calca-Peak, wenn
+        -- die App läuft, sonst der gefundene Telemetriewert.
+        form.addSpacer(320, 5)
+        form.addRow(1)
+        form.addLabel({label = trans11.secStats or "Statistics", font = FONT_BOLD})
+        local slist = {trans11.accelAuto or "Auto", trans11.accelOff or "Off"}
+        for i = 2, #list do slist[i + 1] = list[i] end
+        for row = 1, 2 do
+            local k = 11 + 2 * row
+            local index = 1
+            if cfg.eng[k] ~= 0 then
+                for i = 2, #list do
+                    if ids[i] == cfg.eng[k] and params[i] == cfg.eng[k + 1] then
+                        index = i + 1
+                        break
+                    end
+                end
+            elseif cfg.eng[k + 1] ~= 0 then
+                index = 2
+            end
+            local label, found, none = trans11.statSpeedSrc, stat.spdName, trans11.statNoSpeed
+            if stat.spdSrc == 1 then found = "calca-Spd" end
+            if row == 2 then
+                label, found, none = trans11.statAltSrc, stat.altName, trans11.statNoAlt
+                if stat.altSrc == 1 then found = "calca-Peak" end
+            end
+            form.addRow(2)
+            form.addLabel({label = label or "?", width = 120})
+            form.addSelectbox(slist, index, true,
+                function(value)
+                    if value == 1 then
+                        cfg.eng[k], cfg.eng[k + 1] = 0, 0
+                    elseif value == 2 then
+                        cfg.eng[k], cfg.eng[k + 1] = 0, 1
+                    else
+                        cfg.eng[k]     = ids[value - 1] or 0
+                        cfg.eng[k + 1] = params[value - 1] or 0
+                    end
+                    statScan()          -- Quelle sofort neu bestimmen
+                    st.lastSlow = -100000
+                    saveSettings()
+                    form.reinit(1)      -- Hinweis auffrischen
+                end, {width = 190})
+            -- Automatisch: zeigen, was gefunden wurde
+            if index == 1 then
+                form.addRow(1)
+                if found ~= "" then
+                    form.addLabel({label = (trans11.accelFound or "") .. " " .. found, font = FONT_MINI})
+                else
+                    form.addLabel({label = none or "-", font = FONT_MINI})
+                end
+            end
+        end
+        form.addRow(1)
+        form.addLabel({label = trans11.statHint or "", font = FONT_MINI})
     end
 
     -- Stoppuhr
@@ -3602,6 +4074,7 @@ local function initForm(subform)
         function(value)
             st.demo = (value >= 2)
             st.aMax, st.aMin = nil, nil -- Demo- und echte Werte nicht mischen
+            st.sMax, st.sRef = nil, nil
             st.demoTemps = 2
             if value == 3 then st.demoTemps = 4 end
             d.demo = st.demo
@@ -3659,8 +4132,9 @@ local function init()
     end
 
     loadSettings()
-    statSetup()
     accelScan()                 -- Quelle der Beschleunigung in der Sensorliste suchen
+    statScan()                  -- Quellen für Geschwindigkeit und Höhe (Statistics)
+    statSetup()
 
     d.model = system.getProperty("Model") or ""
     d.rxTitle = trans11.receiver

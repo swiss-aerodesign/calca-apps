@@ -2,7 +2,7 @@
 
 [← Alle Apps](../../README.md) · [Installation](installation.md) · [English](../en/calca-Deck.md)
 
-**Version v-3.7**
+**Version v-3.9**
 
 Vollbild-Anzeige für die calca-Programme. Nur für DS/DC-24 und DS/DC-24 II.
 
@@ -63,7 +63,7 @@ Die Variante wird pro Modell im Menü gewählt. Ihr Name nennt den Typ des Antri
 | Oben&nbsp;links | Der Antrieb. Ein Instrument wie eine Tankanzeige zeigt die Restkapazität bzw. den Tankinhalt in Prozent (rot, orange, grün). Daneben steht ein Balken für den Strom bzw. den Fuel Flow; er ist grau, solange der Antrieb gesichert ist. Bei «Simple» steht hier die Flugzeit. |
 | Oben&nbsp;rechts | Modellname und Empfangsanlage: die Empfängerspannung mit ihrem tiefsten Wert. Bei Varianten mit Box stehen hier die beiden Akkus und der Gesamtstrom aus calca-Box, bei «Fuel, Engine» Drehzahl und Temperaturen. |
 | Unten&nbsp;links | Signal: die Antennenwerte, darunter klein die Q-Werte |
-| Unten&nbsp;Mitte | Geschwindigkeit aus calca-Speed, bei «Plus, Box, Log» die gemessene Temperatur aus calca-Log, sonst Beschleunigung oder Modellzeit |
+| Unten&nbsp;Mitte | Geschwindigkeit aus calca-Speed mit der höchsten Geschwindigkeit des Fluges in Klammern, bei «Plus, Box, Log» die gemessene Temperatur aus calca-Log, sonst Beschleunigung oder Modellzeit |
 | Unten&nbsp;rechts | Höhe aus calca-Peak mit den Markierungen Alt, Var und DR, sonst Beschleunigung oder Senderakku |
 
 Bei «Fuel, Box, Engine» ist oben rechts die Box, deshalb stehen dort unten in der Mitte die Drehzahl und rechts die Temperaturen.
@@ -92,11 +92,25 @@ Die Modellzeit ist die «Model Time» aus dem System-Menü des Senders. calca-De
 
 ## Statistics
 
-Das zweite Fenster «calca-Deck Statistics» dient der Auswertung nach dem Flug. Pro Wert gibt es eine Zeile: links stehen das Label sowie der höchste und der tiefste Wert, rechts der Verlauf während des Fluges. Gezeigt werden der Antrieb (Strom bzw. Fuel Flow), die Antennenwerte und der Gesamtstrom der Central Box. Jeder Empfänger hat eine eigene Zeile mit beiden Antennen: A1 blau, A2 gelb. Die Kurven zeigen den Mittelwert. Das gedämpfte Band dahinter reicht beim Antrieb und bei der Box bis zu den Spitzen, bei den Antennen bis zum tiefsten Wert. Auf der Grundlinie steht jede Minute eine Marke. Die Auswertung bleibt stehen, bis der nächste Flug beginnt.
+Das zweite Fenster «calca-Deck Statistics» dient der Auswertung nach dem Flug. Pro Wert gibt es eine Zeile: links stehen das Label sowie der höchste und der tiefste Wert, rechts der Verlauf während des Fluges. Die Kurven zeigen den Mittelwert, das gedämpfte Band dahinter die Spitzen. Auf der Grundlinie steht jede Minute eine Marke. Die Auswertung bleibt stehen, bis der nächste Flug beginnt.
+
+Es gibt höchstens vier Zeilen, auf dem DS/DC-24 II fünf. Was im Modell vorhanden ist, kommt in dieser Reihenfolge zum Zug:
+
+| Priorität | Zeile | Quelle |
+|---|---|---|
+| 1 | Signal | Schnitt der Antennenwerte aller verbundenen Empfänger (zwei oder vier Antennen). Es ist eine grobe Übersicht; Einzelheiten stehen im Log des Senders. |
+| 2 | Empfänger | Empfängerspannung, bei zwei Empfängern die tiefere. Die Skala umfasst nur den Bereich des Fluges, damit Einbrüche sichtbar sind. |
+| 3 | Antrieb | Strom aus calca-Elec oder calca-Plus bzw. Fuel Flow aus calca-Fuel |
+| 4 | Box Strom | Gesamtstrom beider Eingänge aus calca-Box |
+| 5 | Speed | Geschwindigkeit aus calca-Speed, sonst ein Geschwindigkeitssensor des Modells. Die Geschwindigkeit gegenüber der Luft geht vor. Wird sie nicht geliefert oder gibt es nur ein GPS, gilt dessen Geschwindigkeit; die Zeile heisst dann «GPS», weil sie gegenüber dem Boden gilt. |
+| 6 | Höhe | Höhe aus calca-Peak, sonst ein Höhensensor des Modells. Die Höhe eines Sensors zählt ab dem Start des Fluges. |
+| 7 | Beschleunigung | dieselbe Quelle wie im Feld Beschleunigung |
+
+Bei weniger Zeilen sind sie höher und füllen die Seite. calca-Deck sucht die Sensoren für Geschwindigkeit und Höhe selbst, anhand von Bezeichnung und Einheit des Telemetriewerts. Findet es den falschen oder keinen, lässt sich die Quelle im Menü wählen.
 
 ![calca-Deck Statistics, Elektromodell](../bilder/calca-Deck_Statistics-Elec.png) ![calca-Deck Statistics, Turbinenjet mit Box und zwei Empfängern](../bilder/calca-Deck_Statistics-Fuel-Box.png)
 
-Links ein Elektromodell mit calca-Elec, rechts ein Turbinenjet mit calca-Fuel, calca-Box und zwei Empfängern.
+Links ein Elektromodell mit calca-Elec, rechts ein Turbinenjet mit calca-Fuel, calca-Box und zwei Empfängern. Die Bilder zeigen noch die Darstellung bis v-3.7 mit einer Zeile pro Empfänger.
 
 calca-Deck erkennt selbst, wann das Modell fliegt. Mit Antrieb beginnt der Flug, wenn der Strom bzw. der Fuel Flow zwei Sekunden lang über 40 % des Vollgaswerts liegt, und endet, wenn der Antrieb gesichert bzw. abgestellt wird. In der Variante «Simple» zählen die Antennenwerte: Der Flug beginnt, sobald der schwächste Wert eine Sekunde lang unter 30 liegt, und endet, wenn er 60 Sekunden lang nicht mehr darunter war. Die Auswertung beginnt dort also etwas nach dem Start.
 
@@ -109,6 +123,7 @@ Hat die Antriebs-App keinen Sicherheitsschalter, endet der Flug wie bei «Simple
 | Variante | Siehe oben. Sie wird pro Modell gespeichert. |
 | ENGINE | Nur bei Varianten mit Engine: Sensoren für die Drehzahl und für bis zu vier Temperaturen |
 | Beschleunigung | Quelle: «Automatisch» (GPS-Logger, sonst Assist), «Aus» oder ein bestimmter Telemetriewert |
+| STATISTICS | Quelle für Geschwindigkeit und für Höhe: «Automatisch», «Aus» oder ein bestimmter Telemetriewert |
 | STOPPUHR | Geber für Start/Stopp und für Reset der Flugzeit. Der Reset löscht auch die Minimalwerte. |
 | Display Hintergrund | Schwarz oder Weiss |
 | Demo-Werte (Test) | Zeigt Beispielwerte an, um die Anzeige ohne Modell zu beurteilen |

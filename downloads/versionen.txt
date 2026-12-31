@@ -1,5 +1,5 @@
 calca-Box v-3.5
-calca-Deck v-3.7
+calca-Deck v-3.9
 calca-El-M v-7.2
 calca-Elec v-8.2
 calca-Fuel v-2.3

@@ -2,7 +2,7 @@
 
 [← All apps](../../README.en.md) · [Installation](installation.md) · [Deutsch](../de/calca-Deck.md)
 
-**Version v-3.7**
+**Version v-3.9**
 
 Full-screen display for the calca programs. For DS/DC-24 and DS/DC-24 II only.
 
@@ -63,7 +63,7 @@ The variant is selected per model in the menu. Its name states the type of drive
 | Top&nbsp;left | The drive. An instrument like a fuel gauge shows the remaining capacity or tank contents as a percentage (red, orange, green). Next to it is a bar for the current or the fuel flow; it is grey as long as the drive is secured. With «Simple» the flight time is shown here. |
 | Top&nbsp;right | Model name and receiver system: the receiver voltage with its lowest value. Variants with Box show the two batteries and the total current from calca-Box here, «Fuel, Engine» shows RPM and temperatures. |
 | Bottom&nbsp;left | Signal: the antenna values, with the Q values in small print below |
-| Bottom&nbsp;centre | Speed from calca-Speed, with «Plus, Box, Log» the measured temperature from calca-Log, otherwise acceleration or model time |
+| Bottom&nbsp;centre | Speed from calca-Speed with the highest speed of the flight in brackets, with «Plus, Box, Log» the measured temperature from calca-Log, otherwise acceleration or model time |
 | Bottom&nbsp;right | Altitude from calca-Peak with the flags Alt, Var and DR, otherwise acceleration or transmitter battery |
 
 With «Fuel, Box, Engine» the Box is at the top right, so the RPM is shown bottom centre and the temperatures bottom right.
@@ -92,11 +92,25 @@ The model time is the «Model Time» from the transmitter's system menu. calca-D
 
 ## Statistics
 
-The second window «calca-Deck Statistics» is for reviewing the flight afterwards. There is one row per value: on the left the label with the highest and the lowest value, on the right the course during the flight. Shown are the drive (current or fuel flow), the antenna values and the total current of the Central Box. Each receiver has a row of its own with both antennas: A1 blue, A2 yellow. The curves show the mean value. The muted band behind them reaches up to the peaks for the drive and the Box, and down to the lowest value for the antennas. A mark on the baseline shows each minute. The review remains until the next flight begins.
+The second window «calca-Deck Statistics» is for reviewing the flight afterwards. There is one row per value: on the left the label with the highest and the lowest value, on the right the course during the flight. The curves show the mean value, the muted band behind them the peaks. A mark on the baseline shows each minute. The review remains until the next flight begins.
+
+There are four rows at most, five on the DS/DC-24 II. Whatever the model provides is used in this order:
+
+| Priority | Row | Source |
+|---|---|---|
+| 1 | Signal | mean of the antenna values of all connected receivers (two or four antennas). It is a rough overview; the details are in the transmitter's log. |
+| 2 | Receiver | receiver voltage, the lower one with two receivers. The scale covers only the range of the flight so that dips are visible. |
+| 3 | Drive | current from calca-Elec or calca-Plus, or fuel flow from calca-Fuel |
+| 4 | Box current | total current of both inputs from calca-Box |
+| 5 | Speed | speed from calca-Speed, otherwise a speed sensor of the model. The airspeed takes precedence. If it is not delivered, or if there is only a GPS, the GPS speed is used; the row is then called «GPS» because it is the speed over ground. |
+| 6 | Altitude | altitude from calca-Peak, otherwise an altitude sensor of the model. The altitude of a sensor counts from the start of the flight. |
+| 7 | Acceleration | the same source as in the acceleration cell |
+
+With fewer rows they are taller and fill the page. calca-Deck finds the sensors for speed and altitude by itself, by the label and unit of the telemetry value. If it finds the wrong one or none, the source can be chosen in the menu.
 
 ![calca-Deck Statistics, electric model](../bilder/calca-Deck_Statistics-Elec.png) ![calca-Deck Statistics, turbine jet with Box and two receivers](../bilder/calca-Deck_Statistics-Fuel-Box.png)
 
-On the left an electric model with calca-Elec, on the right a turbine jet with calca-Fuel, calca-Box and two receivers (German display).
+On the left an electric model with calca-Elec, on the right a turbine jet with calca-Fuel, calca-Box and two receivers (German display). The pictures still show the layout up to v-3.7 with one row per receiver.
 
 calca-Deck detects by itself when the model is flying. With a drive the flight begins when the current or the fuel flow stays above 40 % of the full-throttle value for two seconds, and ends when the drive is secured or shut down. In the variant «Simple» the antenna values count: the flight begins as soon as the weakest value stays below 30 for one second, and ends when it has not dropped below 30 for 60 seconds. There the review therefore begins a little after take-off.
 
@@ -109,6 +123,7 @@ If the drive app has no safety switch, the flight ends as with «Simple» by the
 | Variant | See above. It is stored per model. |
 | ENGINE | Only for variants with Engine: sensors for RPM and for up to four temperatures |
 | Acceleration | Source: «Automatic» (GPS logger, otherwise Assist), «Off» or a specific telemetry value |
+| STATISTICS | Source for the speed and for the altitude: «Automatic», «Off» or a specific telemetry value |
 | STOPWATCH | Controls for start/stop and for resetting the flight time. The reset also clears the minimum values. |
 | Display background | Black or white |
 | Demo values (test) | Shows sample values so that the display can be judged without a model |
