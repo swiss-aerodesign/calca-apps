@@ -2,7 +2,7 @@
 
 [← Alle Apps](../../README.md) · [Installation](installation.md) · [English](../en/calca-Deck.md)
 
-**Version v-4.0**
+**Version v-4.4**
 
 Vollbild-Anzeige für die calca-Programme. Nur für DS/DC-24 und DS/DC-24 II.
 
@@ -38,21 +38,27 @@ Die Variante wird pro Modell im Menü gewählt. Ihr Name nennt den Typ des Antri
 | Nr. | Variante | Zeigt |
 |---|---|---|
 | 1 | Simple | nur Werte des Senders: für Modelle ohne Telemetrie und ohne Antrieb, zum Beispiel Segler am Hang |
-| 2 | Elektro: Elec | Antrieb aus calca-Elec |
-| 3 | Elektro: Plus | Antrieb aus calca-Plus |
-| 4 | Elektro: Elec, Peak | dazu die Höhe aus calca-Peak |
-| 5 | Elektro: Plus, Peak | dazu die Höhe aus calca-Peak |
-| 6 | Elektro: Plus, Box | dazu die Stromversorgung aus calca-Box |
-| 7 | Elektro: Plus, Box, Peak | Stromversorgung und Höhe |
-| 8 | Elektro: Plus, Box, Peak, Spd | Stromversorgung, Höhe und Geschwindigkeit aus calca-Speed |
-| 9 | Elektro: Plus, Box, Log | Stromversorgung und die gemessene Temperatur aus calca-Log, für Flüge mit dem Logger |
-| 10 | Turbine: Fuel | Turbine aus calca-Fuel |
-| 11 | Turbine: Fuel, Box | dazu die Stromversorgung aus calca-Box |
-| 12 | Turbine: Fuel, Box, Spd | Stromversorgung und Geschwindigkeit |
-| 13 | Verbrenner: Fuel | Benzin- oder Methanolmotor aus calca-Fuel |
-| 14 | Verbrenner: Fuel, Box | dazu die Stromversorgung aus calca-Box |
-| 15 | Verbrenner: Fuel, Box, Engine | dazu Drehzahl und Temperaturen |
-| 16 | Verbrenner: Fuel, Engine | Drehzahl und Temperaturen, ohne calca-Box |
+| 2 | Segler | wie Simple, für Segler ohne weitere Ausrüstung |
+| 3 | Segler: Peak | Segler mit Vario: die Höhe aus calca-Peak gross oben rechts |
+| 4 | Segler: Box, Peak | Segler mit doppelter Stromversorgung: calca-Box und die Höhe |
+| 5 | Segler: Box, Peak, Spd | dazu die Geschwindigkeit aus calca-Speed |
+| 6 | Elektro: Elec | Antrieb aus calca-Elec |
+| 7 | Elektro: Plus | Antrieb aus calca-Plus |
+| 8 | Elektro: Elec, Peak | dazu die Höhe aus calca-Peak |
+| 9 | Elektro: Plus, Peak | dazu die Höhe aus calca-Peak |
+| 10 | Elektro: Plus, Box | dazu die Stromversorgung aus calca-Box |
+| 11 | Elektro: Plus, Box, Peak | Stromversorgung und Höhe |
+| 12 | Elektro: Plus, Box, Peak, Spd | Stromversorgung, Höhe und Geschwindigkeit aus calca-Speed |
+| 13 | Elektro: Plus, Box, Log | Stromversorgung und die gemessene Temperatur aus calca-Log, für Flüge mit dem Logger |
+| 14 | Turbine: Fuel | Turbine aus calca-Fuel |
+| 15 | Turbine: Fuel, Box | dazu die Stromversorgung aus calca-Box |
+| 16 | Turbine: Fuel, Box, Spd | Stromversorgung und Geschwindigkeit |
+| 17 | Verbrenner: Fuel | Benzin- oder Methanolmotor aus calca-Fuel |
+| 18 | Verbrenner: Fuel, Box | dazu die Stromversorgung aus calca-Box |
+| 19 | Verbrenner: Fuel, Box, Engine | dazu Drehzahl und Temperaturen |
+| 20 | Verbrenner: Fuel, Engine | Drehzahl und Temperaturen, ohne calca-Box |
+
+«Segler» steht für Modelle ohne Antrieb; Segler mit Motor nehmen eine Variante «Elektro». Oben links steht bei allen Seglern die Flugzeit wie bei «Simple». «Segler: Peak» zeigt oben rechts unter der Empfängerspannung die Höhe, das Vario mit dem Flugmodus, die Markierungen Alt, Var und DR und die grösste Höhe des Fluges («max …»). Mit calca-Box steht die Höhe wie bei den anderen Varianten unten rechts.
 
 «Engine» ist kein calca-Programm. Die Drehzahl und bis zu vier Temperaturen kommen direkt aus der Telemetrie, die Sensoren werden im Menü zugewiesen.
 
@@ -60,15 +66,19 @@ Die Variante wird pro Modell im Menü gewählt. Ihr Name nennt den Typ des Antri
 
 | Bereich | Inhalt |
 |---|---|
-| Oben&nbsp;links | Der Antrieb. Ein Instrument wie eine Tankanzeige zeigt die Restkapazität bzw. den Tankinhalt in Prozent (rot, orange, grün). Daneben steht ein Balken für den Strom bzw. den Fuel Flow; er ist grau, solange der Antrieb gesichert ist. Bei «Simple» steht hier die Flugzeit. |
+| Oben&nbsp;links | Der Antrieb. Ein Instrument wie eine Tankanzeige zeigt die Restkapazität bzw. den Tankinhalt in Prozent (rot, orange, grün). Daneben steht ein Balken für den Strom bzw. den Fuel Flow; er ist grau, solange der Antrieb gesichert ist. Bei «Simple» steht hier die Flugzeit (siehe unten). |
 | Oben&nbsp;rechts | Modellname und Empfangsanlage: die Empfängerspannung mit ihrem tiefsten Wert. Bei Varianten mit Box stehen hier die beiden Akkus und der Gesamtstrom aus calca-Box, bei «Fuel, Engine» Drehzahl und Temperaturen. |
 | Unten&nbsp;links | Signal: die Antennenwerte, darunter klein die Q-Werte |
 | Unten&nbsp;Mitte | Geschwindigkeit aus calca-Speed mit der höchsten Geschwindigkeit des Fluges in Klammern, bei «Plus, Box, Log» die gemessene Temperatur aus calca-Log, sonst Beschleunigung oder Modellzeit |
 | Unten&nbsp;rechts | Höhe aus calca-Peak mit den Markierungen Alt, Var und DR, sonst Beschleunigung oder Senderakku |
 
+Bei «Simple» und bei den Seglern läuft die Flugzeit von selbst, ohne Geber und ohne Einstellung: Sie zeigt die Dauer des Fluges, den calca-Deck für die Statistics erkennt. Daneben steht der Zustand, «im Flug» (grün) oder «am Boden». Nach der Landung bleibt die Dauer stehen, bis der nächste Flug beginnt. Das Flugende erkennt calca-Deck ohne Antrieb erst nach 60 Sekunden mit starkem Signal; so lange läuft die Uhr weiter, dann geht sie auf die Zeit bis zur Landung zurück.
+
+Die Timer des Senders zeigt calca-Deck nicht: Eine Lua-App kann sie nicht lesen.
+
 Bei «Fuel, Box, Engine» ist oben rechts die Box, deshalb stehen dort unten in der Mitte die Drehzahl und rechts die Temperaturen.
 
-Zur Drehzahl und zu jeder Temperatur zeigt calca-Deck klein den höchsten Wert des Fluges («max …»). So sieht man nach der Landung sofort, wie hoch der Motor gedreht hat und wie warm jeder Zylinder geworden ist. Bei drei oder vier Temperaturen steht der Höchstwert über der oberen und unter der unteren Zeile, sonst unter dem Wert. Die Höchstwerte beginnen beim Start des Fluges neu und bleiben nach dem Flugende stehen; was der Motor danach am Boden noch erreicht, zählt nicht mehr. Vor dem ersten Flug zählen sie seit dem Einschalten, der Reset-Geber löscht sie. Auf dem DS/DC-24 II ist bei «Fuel, Box, Engine» mit drei oder vier Temperaturen der Streifen unten etwas höher, auf dem DS/DC-24 stehen die Zeilen enger.
+Zur Drehzahl und zu jeder Temperatur zeigt calca-Deck klein den höchsten Wert des Fluges («max …»). So sieht man nach der Landung sofort, wie hoch der Motor gedreht hat und wie warm jeder Zylinder geworden ist. Bei drei oder vier Temperaturen steht der Höchstwert über der oberen und unter der unteren Zeile, sonst unter dem Wert. Die Höchstwerte beginnen beim Start des Fluges neu und bleiben nach dem Flugende stehen; was der Motor danach am Boden noch erreicht, zählt nicht mehr. Vor dem ersten Flug zählen sie seit dem Einschalten. Auf dem DS/DC-24 II ist bei «Fuel, Box, Engine» mit drei oder vier Temperaturen der Streifen unten etwas höher, auf dem DS/DC-24 stehen die Zeilen enger.
 
 Bei calca-Elec und calca-Plus stehen oben links zusätzlich die Nummer und die Kapazität des gewählten Akkus, die verbleibenden mAh und der aktuelle Strom. Bei calca-Plus kommen die Ruhespannung mit einem eigenen Balken, der C-Wert und die Akkutemperatur dazu. Bei calca-Fuel sind es die Tanknummer, der Triebwerkstyp, die verbleibende Menge und der Fuel Flow.
 
@@ -126,10 +136,9 @@ Hat die Antriebs-App keinen Sicherheitsschalter, endet der Flug wie bei «Simple
 | ENGINE | Nur bei Varianten mit Engine: Sensoren für die Drehzahl und für bis zu vier Temperaturen |
 | Beschleunigung | Quelle: «Automatisch» (GPS-Logger, sonst Assist), «Aus» oder ein bestimmter Telemetriewert |
 | STATISTICS | Quelle für Geschwindigkeit und für Höhe: «Automatisch», «Aus» oder ein bestimmter Telemetriewert |
-| STOPPUHR | Geber für Start/Stopp und für Reset der Flugzeit. Der Reset löscht auch die Minimalwerte. |
 | Display Hintergrund | Schwarz oder Weiss |
 | Demo-Werte (Test) | Zeigt Beispielwerte an, um die Anzeige ohne Modell zu beurteilen |
 
 ![calca-Deck, Menü oben](../bilder/calca-Deck_Menu-1.png) ![calca-Deck, Menü unten](../bilder/calca-Deck_Menu-2.png)
 
-Das Menü von calca-Deck, oberer und unterer Teil.
+Das Menü von calca-Deck, oberer und unterer Teil. Das Bild des unteren Teils zeigt noch den Stand bis v-4.0 mit dem Reset-Geber der Stoppuhr; diesen Abschnitt gibt es nicht mehr.

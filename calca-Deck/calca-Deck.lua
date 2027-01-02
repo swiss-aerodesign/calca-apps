@@ -1,9 +1,57 @@
 -- ============================================================================
--- calca-Deck v4.0 - Vollbild-Anzeige für die calca-Programme
+-- calca-Deck v4.4 - Vollbild-Anzeige für die calca-Programme
 --
 -- Für Jeti Sender DS/DC-24 und DS/DC-24 II (Farbdisplay)
 --
 -- Autor: Walter Loetscher
+-- Version: v-4.4 - Vier neue Varianten für Segler (Modelle ohne Antrieb), im
+--                  Menü gleich nach Simple:
+--                    Segler                  wie Simple
+--                    Segler: Peak            oben rechts gross die Höhe aus
+--                                            calca-Peak unter der
+--                                            Empfängerspannung
+--                    Segler: Box, Peak       oben rechts calca-Box, unten
+--                                            rechts die Höhe
+--                    Segler: Box, Peak, Spd  dazu unten in der Mitte die
+--                                            Geschwindigkeit
+--                  Oben links steht bei allen die automatische Flugzeit wie
+--                  bei Simple, der Flug wird über die Antennenwerte erkannt.
+--                  "Segler: Peak" zeigt oben rechts die Höhe, Vario mit
+--                  Flugmodus, die Markierungen Alt/Var/DR und die grösste
+--                  Höhe des Fluges ("max ..."). Sie beginnt beim Start des
+--                  Fluges neu.
+-- Version: v-4.3 - Der Timer des Senders (v-4.1) und der Abschnitt TIMER im
+--                  Menü (v-4.2) sind wieder entfernt: Der Emulator des
+--                  DC/DS-24 II gibt einer Lua-App keinen Zugriff auf die
+--                  Timer (timer = nil), der Teil liess sich also nirgends
+--                  testen. Simple zeigt oben links die automatische Flugzeit
+--                  allein.
+-- Version: v-4.2 - Variante Simple: Im Menü zeigt der Abschnitt TIMER, was
+--                  der Sender einer Lua-App über seine Timer hergibt (kein
+--                  Zugriff, kein Timer gefunden, Name des gefundenen Timers
+--                  oder die Fehlermeldung). So lässt sich sehen, weshalb auf
+--                  der Anzeige kein Timer steht.
+-- Version: v-4.1 - Die eigene Stoppuhr entfällt samt dem Abschnitt STOPPUHR im
+--                  Menü (Geber Start/Stopp und Reset): Mit calca-Elec, -Plus
+--                  oder -Fuel fliegt man nach den Prozenten, sonst mit einem
+--                  Timer des Senders.
+--                  Variante Simple, oben links: die Flugzeit läuft von selbst.
+--                  Sie zeigt die Dauer des Fluges, den calca-Deck für die
+--                  Statistics erkennt, und daneben den Zustand ("im Flug" /
+--                  "am Boden"). Nach dem Flugende bleibt die Dauer stehen,
+--                  bis der nächste Flug beginnt. Das Flugende gilt bei Simple
+--                  erst nach einer Minute mit starkem Signal: So lange läuft
+--                  die Uhr weiter, dann geht sie auf die Zeit bis zur Landung
+--                  zurück.
+--                  Darunter der erste Timer des Senders mit Name und Zeit,
+--                  sofern einer eingerichtet ist. Das geht nur auf dem
+--                  DC/DS-24 II ab Firmware 6.03: Erst dort kann eine Lua-App
+--                  die Timer lesen (Bibliothek "timer"). Auf dem DC/DS-24
+--                  steht die Flugzeit allein.
+--                  Ohne Reset-Geber: Die tiefste Empfängerspannung zählt seit
+--                  dem Einschalten; die Höchstwerte von Beschleunigung,
+--                  Geschwindigkeit und Motor beginnen wie bisher mit jedem
+--                  Flug neu.
 -- Version: v-4.0 - Engine (Varianten "Fuel, Box, Engine" und "Fuel, Engine"):
 --                  höchste Drehzahl und höchste Temperatur jedes Zylinders
 --                  des Fluges. Die Höchstwerte beginnen beim Start des
@@ -638,7 +686,7 @@ end
 -- ============================================================================
 
 local APP_NAME    = "calca-Deck"
-local APP_VERSION = "v-4.0"
+local APP_VERSION = "v-4.4"
 local APP_TITLE   = APP_NAME .. " " .. APP_VERSION
 
 -- ============================================================================
@@ -708,12 +756,19 @@ local TYPE_KEY = {
 --   log    = calca-Log: unten in der Mitte die gemessene Temperatur und der
 --            Zustand der Aufzeichnung (statt der Modellzeit). Belegt dasselbe
 --            Feld wie spd und lässt sich deshalb nicht damit kombinieren.
+--   glider = Segler (v-4.4): Modell ohne Antrieb, oben links die Flugzeit
+--            wie bei Simple. Ohne Box steht die Höhe aus calca-Peak gross
+--            oben rechts statt unten rechts.
 --   engine = Drehzahl und Temperaturen direkt aus der Telemetrie (kein
 --            calca-Programm). Ohne Box oben rechts. Mit Box unten: belegt
 --            dort beide Felder rechts vom Signal und lässt sich deshalb
 --            nicht mit peak oder spd kombinieren.
 local VARIANTS = {
     {id = "simple",            apps = "",                     drive = DRIVE_NONE},
+    {id = "glider",            apps = "",                     drive = DRIVE_NONE, glider = true},
+    {id = "glider-peak",       apps = "Peak",                 drive = DRIVE_NONE, glider = true, peak = true},
+    {id = "glider-box-peak",   apps = "Box, Peak",            drive = DRIVE_NONE, glider = true, box = true, peak = true},
+    {id = "glider-box-peak-spd", apps = "Box, Peak, Spd",     drive = DRIVE_NONE, glider = true, box = true, peak = true, spd = true},
     {id = "elec",              apps = "Elec",                 drive = DRIVE_ELEC},
     {id = "plus",              apps = "Plus",                 drive = DRIVE_PLUS},
     {id = "elec-peak",         apps = "Elec, Peak",           drive = DRIVE_ELEC, peak = true},
@@ -868,8 +923,6 @@ end
 -- Einstellungen (werden pro Modell gespeichert)
 local cfg = {
     variant     = 1,        -- Nummer in VARIANTS (gespeichert wird die id)
-    timerSwitch = nil,      -- Geber Stoppuhr Start/Stopp
-    resetSwitch = nil,      -- Geber Stoppuhr Reset
     bgWhite     = 0,        -- Hintergrund: 0 = Schwarz (Default), 1 = Weiss
     -- Engine: Sensor-ID und Parameter für die Drehzahl (Plätze 1, 2) und die
     -- Temperaturen 1 bis 4 (Plätze 3, 4 bis 9, 10). 0 = nicht zugewiesen.
@@ -880,17 +933,13 @@ local cfg = {
 
 -- Interner Zustand von loop()
 local st = {
-    timerMs   = 0,          -- aufgelaufene Flugzeit in ms
-    running   = false,      -- Stoppuhr läuft
-    lastTick  = 0,          -- Zeitstempel des letzten loop()-Durchgangs
-    lastReset = false,      -- letzter Zustand des Reset-Gebers (Flanke)
-    shownSec  = -1,         -- Sekunde, für die d.timer gilt
     shownThr  = -1,         -- Drosselstellung, für die d.gThr gilt
     shownAt   = -1,         -- Strom (in 0.01 A), für den d.gBarMax gilt
     aMax      = nil,        -- höchste Beschleunigung des Fluges (nil = noch keine)
     aMin      = nil,        -- tiefste Beschleunigung des Fluges
     sMax      = nil,        -- v-3.9: höchste Geschwindigkeit des Fluges (calca-Spd)
     sRef      = nil,        -- ... und das Maximum von calca-Spd beim letzten Blick
+    pMax      = nil,        -- v-4.4 calca-Peak: grösste Höhe des Fluges
     eRpmMax   = nil,        -- v-4.0 Engine: höchste Drehzahl des Fluges
     eTMax     = {false, false, false, false},   -- ... höchste Temperatur 1 bis 4
     eHold     = false,      -- ... true = Flug zu Ende, Höchstwerte bleiben stehen
@@ -901,7 +950,7 @@ local st = {
     barPos    = 0,          -- Turbine: aktuelle (geglättete) Höhe in Promille
     lastBar   = 0,          -- Zeitstempel der letzten Glättung
     lastSlow  = -100000,    -- Zeitstempel der letzten langsamen Auffrischung
-    rxVoltMin = nil,        -- tiefste Empfängerspannung seit Reset
+    rxVoltMin = nil,        -- tiefste Empfängerspannung seit dem Einschalten
     demo      = false,      -- Demo-Werte aktiv (wird nicht gespeichert)
     demoTemps = 2           -- Demo: Anzahl simulierter Temperaturen (2 oder 4)
 }
@@ -959,9 +1008,9 @@ local DEMO_B = {
 local d = {
     model    = "",
     mtVal    = "---",       -- Modellzeit des Senders, Stand beim Start
-    timer    = "00:00",
-    running  = false,
-    hasTimer = false,       -- Stoppuhr-Geber zugewiesen
+    -- v-4.1 Variante Simple: Dauer des Fluges aus der Flugerkennung
+    fTime    = "00:00",
+    fRun     = false,       -- true = im Flug
     demo     = false,       -- Demo-Werte aktiv: Titel in Warnfarbe
     rxTitle  = "",          -- Titel der Empfangsanlage (mit DEMO-Hinweis)
     rxVolt   = "---",
@@ -1039,6 +1088,8 @@ local d = {
     aSub     = "",          -- dritte Zeile: tiefster / höchster Wert des Fluges
     pTitle   = "",
     pSubS    = "",          -- untere Zeile kurz (nur Vario)
+    pMode    = "",          -- Flugmodus allein (v-4.4, Höhe oben rechts)
+    pMax     = "",          -- grösste Höhe des Fluges: "max 312 m", "" = keine
     pFlags   = false,       -- Markierungen Alt/Var/DR zeigen
     pAlt     = false,       -- Höhensensor gültig
     pVar     = false,       -- Vario gültig
@@ -1161,8 +1212,6 @@ local ren = nil
 
 local function saveSettings()
     system.pSave("variantId", cur.id)
-    system.pSave("timerSwitch", cfg.timerSwitch)
-    system.pSave("resetSwitch", cfg.resetSwitch)
     system.pSave("displayBgWhite", cfg.bgWhite)
     system.pSave("engine", cfg.eng)
 end
@@ -1176,8 +1225,6 @@ local function findVariant(id)
 end
 
 local function loadSettings()
-    cfg.timerSwitch = system.pLoad("timerSwitch", nil)
-    cfg.resetSwitch = system.pLoad("resetSwitch", nil)
     cfg.bgWhite     = system.pLoad("displayBgWhite", 0)
     if cfg.bgWhite ~= 1 then cfg.bgWhite = 0 end
 
@@ -1207,57 +1254,12 @@ end
 -- BERECHNUNG (läuft in loop, unabhängig davon ob das Fenster sichtbar ist)
 -- ============================================================================
 
--- Liefert true, wenn der Geber zugewiesen und eingeschaltet ist
-local function switchOn(sw)
-    if sw == nil then return false end
-    local v = system.getInputsVal(sw)
-    return v ~= nil and v > 0
-end
-
--- Flugzeit-Stoppuhr: läuft, solange der Geber ein ist. Reset auf der Flanke.
--- Engine: Höchstwerte des Fluges löschen (Start des Fluges, Reset-Geber,
--- Demo ein/aus). Danach wird wieder gezählt.
+-- Engine: Höchstwerte des Fluges löschen (Start des Fluges, Demo ein/aus).
+-- Danach wird wieder gezählt.
 local function engineMaxReset()
     st.eRpmMax = nil
     for i = 1, 4 do st.eTMax[i] = false end
     st.eHold = false
-end
-
-local function updateTimer(now)
-    local run = switchOn(cfg.timerSwitch)
-    if run and st.running then
-        st.timerMs = st.timerMs + (now - st.lastTick)
-    end
-    st.running  = run
-    st.lastTick = now
-
-    local rst = switchOn(cfg.resetSwitch)
-    if rst and not st.lastReset then
-        st.timerMs   = 0
-        st.rxVoltMin = nil
-        st.aMax      = nil          -- auch die Schleppzeiger der Beschleunigung
-        st.aMin      = nil
-        st.sMax      = nil          -- und die höchste Geschwindigkeit (v-3.9)
-        st.sRef      = nil
-        engineMaxReset()            -- und die Höchstwerte des Motors (v-4.0)
-        st.shownSec  = -1
-        st.lastSlow  = -100000      -- Min-Anzeige sofort neu aufbauen
-    end
-    st.lastReset = rst
-
-    d.running  = run
-    d.hasTimer = (cfg.timerSwitch ~= nil)
-
-    -- Text nur neu bilden, wenn die Sekunde gewechselt hat
-    local sec = math.floor(st.timerMs / 1000)
-    if sec ~= st.shownSec then
-        st.shownSec = sec
-        if sec >= 3600 then
-            d.timer = string.format("%d:%02d:%02d", sec // 3600, (sec % 3600) // 60, sec % 60)
-        else
-            d.timer = string.format("%02d:%02d", sec // 60, sec % 60)
-        end
-    end
 end
 
 -- Demo-Werte für den Antrieb: Reststand läuft in 60 s von 100 auf 0 %
@@ -2010,6 +2012,7 @@ local function updatePeak()
     if type(g) ~= "table" then
         d.pTitle, d.pVal, d.pSub, d.pLvl = "calca-Peak", "---", trans11.notRunning, 2
         d.pSubS, d.pFlags = d.pSub, false
+        d.pMode, d.pMax = "", ""
         return
     end
     d.pTitle = trans11.altitude
@@ -2017,10 +2020,23 @@ local function updatePeak()
         d.pVal = "---"
         d.pSub = ""
         d.pSubS = ""
+        d.pMode = ""
     else
-        d.pVal = string.format("%d m", math.floor((g.altitude or 0) + 0.5))
+        local alt = g.altitude or 0
+        d.pVal = string.format("%d m", math.floor(alt + 0.5))
         d.pSubS = string.format("%+.1f m/s", g.vario or 0)
-        d.pSub = string.format("%s  %s", d.pSubS, g.flightMode or "")
+        d.pMode = g.flightMode or ""
+        d.pSub = string.format("%s  %s", d.pSubS, d.pMode)
+        -- v-4.4: grösste Höhe des Fluges, nur mit gültigem Höhenwert
+        if g.altValid == true and type(alt) == "number"
+            and (st.pMax == nil or alt > st.pMax) then
+            st.pMax = alt
+        end
+    end
+    if st.pMax then
+        d.pMax = string.format("max %d m", math.floor(st.pMax + 0.5))
+    else
+        d.pMax = ""
     end
     -- Markierungen wie in calca-Peak
     d.pFlags = true
@@ -2087,7 +2103,8 @@ end
 -- Mitte ist frei - also weder Geschwindigkeit noch Logger), 0 = kein Platz.
 local function accelPlace()
     if cur.engine and cur.box then return 0 end
-    if not cur.peak then return 3 end
+    -- Segler ohne Box: die Höhe steht oben rechts, unten rechts ist frei
+    if not cur.peak or (cur.glider and not cur.box) then return 3 end
     if not cur.spd and not cur.log then return 2 end
     return 0
 end
@@ -2563,6 +2580,7 @@ local function statBegin(now)
     st.aMin       = nil
     st.sMax       = nil         -- ebenso die höchste Geschwindigkeit (v-3.9)
     st.sRef       = nil
+    st.pMax       = nil         -- und die grösste Höhe (v-4.4)
     engineMaxReset()            -- und die Höchstwerte des Motors (v-4.0)
     -- v-3.8: Zeilen an das anpassen, was es jetzt gibt
     if statMask() ~= stat.mask then statRows() end
@@ -2743,8 +2761,15 @@ end
 -- und am Flugende
 local function statTexts(now, done)
     local sec = (now - stat.t0) // 1000
+    d.fRun = not done                   -- v-4.1: Zustand neben der Flugzeit
     if sec == stat.shownSec and not done then return end
     stat.shownSec = sec
+    -- v-4.1: Dauer des Fluges für die Variante Simple
+    if sec >= 3600 then
+        d.fTime = string.format("%d:%02d:%02d", sec // 3600, (sec % 3600) // 60, sec % 60)
+    else
+        d.fTime = string.format("%02d:%02d", sec // 60, sec % 60)
+    end
     local label = trans11.statFlying
     if done then label = trans11.statFlight end
     stat.head = string.format("%s %02d:%02d", label, sec // 60, sec % 60)
@@ -2870,7 +2895,6 @@ end
 
 local function loop()
     local now = system.getTimeCounter()
-    updateTimer(now)
     if FOLLOW[cur.drive] then
         updateThrottle()
         if cur.drive == DRIVE_TURB then smoothBar(now) end
@@ -3020,35 +3044,40 @@ end
 -- Bereich oben links
 -- ----------------------------------------------------------------------------
 
--- Variante Simple: Flugzeit in eigenen Ziffern (siehe drawTime), darüber
--- klein der Titel
+-- Variante Simple (v-4.1): die Dauer des Fluges in eigenen Ziffern (siehe
+-- drawTime), darüber klein der Titel und der Zustand ("im Flug" / "am
+-- Boden"). Die Zeit läuft von selbst mit der Flugerkennung. Grün = im Flug.
 local function topSimple(p, x0, y0, zw, zh)
     -- Ziffernhöhe: TIME_H, kleiner, wenn Höhe oder Breite nicht reichen
     local h = TIME_H
     if h > zh - fh.mini - 16 then h = zh - fh.mini - 16 end
-    local w = timeWidth(h, d.timer)
+    local w = timeWidth(h, d.fTime)
     if w > zw - 14 then
         h = h * (zw - 14) // w
-        w = timeWidth(h, d.timer)
+        w = timeWidth(h, d.fTime)
     end
     local y = y0 + (zh - (fh.mini + 6 + h)) // 2
     if y < y0 then y = y0 end
 
-    if d.hasTimer then
-        setCol(p.dim)
-        drawCentered(x0, y, zw, trans11.flightTime, FONT_MINI)
-    else
-        setCol(p[2])
-        drawCentered(x0, y, zw, trans11.noSwitch, FONT_MINI)
-    end
+    -- Titel, daneben der Zustand
+    local state = trans11.stGround
+    if d.fRun then state = trans11.stAir end
+    local wt = lcd.getTextWidth(FONT_MINI, trans11.flightTime)
+    local xs = x0 + (zw - (wt + 8 + lcd.getTextWidth(FONT_MINI, state))) // 2
+    setCol(p.dim)
+    lcd.drawText(xs, y, trans11.flightTime, FONT_MINI)
     local col = p.text
-    if d.running then col = p[1] end
+    if d.fRun then
+        col = p[1]
+        setCol(col)
+    end
+    lcd.drawText(xs + wt + 8, y, state, FONT_MINI)
     if ren then
-        drawTime(x0 + (zw - w) // 2, y + fh.mini + 6, h, d.timer, col, p.bg)
+        drawTime(x0 + (zw - w) // 2, y + fh.mini + 6, h, d.fTime, col, p.bg)
     else
         -- ohne Renderer: grösste Systemschrift
         setCol(col)
-        drawCentered(x0, y + fh.mini + 6, zw, d.timer, FONT_MAXI)
+        drawCentered(x0, y + fh.mini + 6, zw, d.fTime, FONT_MAXI)
     end
 end
 
@@ -3636,6 +3665,122 @@ local function drawPeak(p, x, y, w)
     drawCell(p, xr, y, wRest, d.pTitle, d.pVal, sub, d.pLvl)
 end
 
+-- ----------------------------------------------------------------------------
+-- Bereich oben rechts bei "Segler: Peak" (v-4.4, ohne Box): oben die
+-- Empfängerspannung (kleiner als sonst), darunter gross die Höhe aus
+-- calca-Peak:
+--   Titelzeile   "Höhe", rechts die grösste Höhe des Fluges ("max 312 m")
+--   Höhe         gross
+--   Vario        mit dem Flugmodus dahinter
+--   Markierungen Alt, Var und DR nebeneinander (Farben wie in calca-Peak)
+-- Je nach Platz: hoch (DS/DC-24 II) mit der Höhe in der grössten Schrift,
+-- sonst (DS/DC-24) rückt die Empfängerspannung in eine Zeile zusammen.
+-- Läuft calca-Peak nicht, stehen der Name der App und ein Hinweis da.
+-- ----------------------------------------------------------------------------
+local function topVario(p, x0, y0, zw, zh)
+    local hFlag = fh.mini + 2
+    local hRx, gap = fh.bold - 2, 2
+    local fontA, hA, fontV, hV = FONT_BIG, fh.big, FONT_NORMAL, fh.normal
+    local tall = false
+    if zh >= fh.mini + fh.big + 8 + fh.mini + fh.maxi + fh.big + 4 + hFlag then
+        tall = true
+        hRx, gap = fh.mini + fh.big, 8
+        fontA, hA, fontV, hV = FONT_MAXI, fh.maxi, FONT_BIG, fh.big
+    end
+    local hBlock = fh.mini + hA + hV + hFlag
+    if tall then hBlock = hBlock + 4 end
+    local y = y0 + (zh - (hRx + gap + hBlock)) // 2
+    if y < y0 then y = y0 end
+
+    -- Empfänger
+    if tall then
+        -- Titel, Spannung, rechts daneben das Minimum auf zwei Zeilen
+        if d.demo then
+            setCol(p[2])
+        else
+            setCol(p.dim)
+        end
+        drawCentered(x0, y, zw, d.rxTitle, FONT_MINI)
+        local wMin = 46
+        local yv = y + fh.mini
+        setCol(p.text)
+        drawCentered(x0, yv, zw - wMin, d.rxVolt, FONT_BIG)
+        if d.rxMinV ~= "" then
+            setCol(p.dim)
+            drawCentered(x0 + zw - wMin, yv, wMin, "min", FONT_MINI)
+            setCol(p.text)
+            drawCentered(x0 + zw - wMin, yv + fh.mini - 1, wMin, d.rxMinV, FONT_MINI)
+        end
+    else
+        -- eine Zeile: Spannung, dahinter klein das Minimum (zwei Zeilen
+        -- höher angesetzt: über den Ziffern ist die Schrift leer)
+        local wv = lcd.getTextWidth(FONT_BOLD, d.rxVolt)
+        local xs = x0 + (zw - (wv + 6 + lcd.getTextWidth(FONT_MINI, d.rxMin))) // 2
+        setCol(p.text)
+        lcd.drawText(xs, y - 2, d.rxVolt, FONT_BOLD)
+        setCol(p.dim)
+        lcd.drawText(xs + wv + 6, y - 2 + fh.bold - fh.mini - 1, d.rxMin, FONT_MINI)
+    end
+    y = y + hRx
+    setCol(p.line)
+    lcd.drawLine(x0 + 4, y + gap // 2, x0 + zw - 5, y + gap // 2)
+    y = y + gap
+
+    -- Titelzeile: Titel links und die grösste Höhe rechts, ohne sie der
+    -- Titel in der Mitte
+    setCol(p.dim)
+    if d.pMax ~= "" and d.pFlags then
+        lcd.drawText(x0 + 4, y, d.pTitle, FONT_MINI)
+        drawRight(x0 + zw - 4, y, d.pMax, FONT_MINI)
+    else
+        drawCentered(x0, y, zw, d.pTitle, FONT_MINI)
+    end
+    y = y + fh.mini
+
+    -- Höhe
+    setCol(p[d.pLvl] or p.text)
+    drawCentered(x0, y, zw, d.pVal, fontA)
+    y = y + hA
+
+    if not d.pFlags then
+        -- calca-Peak läuft nicht: Hinweis statt Vario und Markierungen
+        setCol(p.text)
+        drawCentered(x0, y, zw, d.pSub, FONT_MINI)
+        return
+    end
+
+    -- Vario, dahinter klein der Flugmodus
+    local wv = lcd.getTextWidth(fontV, d.pSubS)
+    local wm = 0
+    if d.pMode ~= "" then wm = 6 + lcd.getTextWidth(FONT_MINI, d.pMode) end
+    if wv + wm > zw - 4 then wm = 0 end     -- zu breit: ohne Flugmodus
+    local xs = x0 + (zw - (wv + wm)) // 2
+    if xs < x0 + 1 then xs = x0 + 1 end
+    setCol(p.text)
+    lcd.drawText(xs, y, d.pSubS, fontV)
+    if wm > 0 then
+        setCol(p.dim)
+        lcd.drawText(xs + wv + 6, y + (hV - fh.mini) // 2, d.pMode, FONT_MINI)
+    end
+    y = y + hV
+    if tall then y = y + 4 end
+
+    -- Markierungen nebeneinander
+    local lvlDr = 0
+    if d.pDr >= 3 then
+        lvlDr = 3
+    elseif d.pDr == 2 then
+        lvlDr = 2
+    elseif d.pDr == 1 then
+        lvlDr = 1
+    end
+    local wf = PEAK_FLAG_W + 6
+    local xf = x0 + (zw - (3 * wf + 12)) // 2
+    drawPeakFlag(p, xf, y, wf, hFlag, "Alt", d.pAlt and 1 or 3)
+    drawPeakFlag(p, xf + wf + 6, y, wf, hFlag, "Var", d.pVar and 1 or 3)
+    drawPeakFlag(p, xf + 2 * (wf + 6), y, wf, hFlag, "DR", lvlDr)
+end
+
 -- Feld Signal: Titel, die Antennenwerte, darunter klein die Q-Werte in der
 -- Farbe des schwächeren. big = true (Simple): die zwei Antennenwerte von
 -- Empfänger 1 in grosser Schrift; sonst alle Antennenwerte in einer Zeile.
@@ -3745,15 +3890,18 @@ local function printTelemetry(width, height)
         topBox(p, zw + 1, yName + 1, width - zw - 1, zh - yName - 1)
     elseif cur.engine then
         topEngine(p, zw + 1, yName + 1, width - zw - 1, zh - yName - 1)
+    elseif cur.peak and cur.glider then
+        topVario(p, zw + 1, yName + 1, width - zw - 1, zh - yName - 1)
     else
         topSupply(p, zw + 1, yName + 1, width - zw - 1, zh - yName - 1)
     end
 
     -- Unten: Diverses
     local wr = width - 2 * cw
-    if cur.drive == DRIVE_NONE then
-        -- Simple: Signal gross, Modellzeit, Senderakku (die Flugzeit steht
-        -- oben links)
+    if cur.drive == DRIVE_NONE and not cur.box then
+        -- Simple und Segler ohne Box: Signal gross, Modellzeit, Senderakku
+        -- (die Flugzeit steht oben links, die Höhe von "Segler: Peak" oben
+        -- rechts)
         drawSignal(p, 0, yBot, cw, true)
         drawCell(p, cw, yBot, cw, trans11.modelTime, d.mtVal, trans11.atPowerOn, 0)
         if d.aCell == 3 then
@@ -3982,6 +4130,12 @@ local function initForm(subform)
         local key = TYPE_KEY[VARIANTS[i].drive]
         if key then
             names[i] = (trans11[key] or "?") .. ": " .. VARIANTS[i].apps
+        elseif VARIANTS[i].glider then
+            -- Segler: ohne weitere Apps nur der Typ
+            names[i] = trans11.typeGlider or "Glider"
+            if VARIANTS[i].apps ~= "" then
+                names[i] = names[i] .. ": " .. VARIANTS[i].apps
+            end
         else
             names[i] = "Simple"
         end
@@ -4165,30 +4319,6 @@ local function initForm(subform)
         form.addLabel({label = trans11.statHint or "", font = FONT_MINI})
     end
 
-    -- Stoppuhr
-    form.addSpacer(320, 5)
-    form.addRow(1)
-    form.addLabel({label = trans11.secTimer, font = FONT_BOLD})
-
-    form.addRow(2)
-    form.addLabel({label = trans11.timerSwitch, width = 200})
-    form.addInputbox(cfg.timerSwitch, true,
-        function(value)
-            cfg.timerSwitch = value
-            saveSettings()
-        end)
-
-    form.addRow(2)
-    form.addLabel({label = trans11.resetSwitch, width = 200})
-    form.addInputbox(cfg.resetSwitch, true,
-        function(value)
-            cfg.resetSwitch = value
-            saveSettings()
-        end)
-
-    form.addRow(1)
-    form.addLabel({label = trans11.timerHint, font = FONT_MINI})
-
     -- Anzeige
     form.addSpacer(320, 5)
     form.addRow(1)
@@ -4218,6 +4348,7 @@ local function initForm(subform)
             st.demo = (value >= 2)
             st.aMax, st.aMin = nil, nil -- Demo- und echte Werte nicht mischen
             st.sMax, st.sRef = nil, nil
+            st.pMax = nil
             engineMaxReset()
             st.demoTemps = 2
             if value == 3 then st.demoTemps = 4 end
@@ -4291,7 +4422,6 @@ local function init()
     elseif mt then
         d.mtVal = string.format("%dh %02dm", mt // 3600, (mt % 3600) // 60)
     end
-    st.lastTick = system.getTimeCounter()
 
     -- Renderer für Kreisbogen und Zeiger (DC/DS-24, ab Firmware 4.27)
     if lcd.renderer then

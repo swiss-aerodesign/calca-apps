@@ -34,7 +34,7 @@ They calculate the remaining capacity of the drive from the throttle position an
 | [calca&#8209;Box](docs/en/calca-Box.md) | Monitoring of the receiver power supply (Jeti Centralbox and similar) | 2nd generation onwards (colour display) | v-3.5 |
 | [calca&#8209;Water](docs/en/calca-Wat.md) | for gliders with water ballast | all transmitters | v-1.1 |
 | [calca&#8209;Peak](docs/en/calca-Peak.md) | automatic altitude callout, bridges telemetry gaps | optimised for colour display | v-2.0 |
-| [calca&#8209;Deck](docs/en/calca-Deck.md) | Full-screen display for the calca programs | DS/DC-24 and 24 II | v-4.0 |
+| [calca&#8209;Deck](docs/en/calca-Deck.md) | Full-screen display for the calca programs | DS/DC-24 and 24 II | v-4.4 |
 | [calca&#8209;Log](docs/en/calca-Log.md) | Flight data recorder for calca-Plus, a tool for the developer | colour display | v-2.1 |
 
 ### Apps for older transmitters
