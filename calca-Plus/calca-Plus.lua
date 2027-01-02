@@ -1,10 +1,16 @@
 -- ============================================================================
--- calca-Plus v-6.8 - Stromverbrauchsberechnung mit Messmodus und Datenimport
+-- calca-Plus v-6.9 - Stromverbrauchsberechnung mit Messmodus und Datenimport
 -- 
 -- Für Jeti Sender mit freigegebenem Lua und Farbdisplays
 -- Unterstützt DS/DC-24 (156x102px) und DS/DC-14/16 (151x69px)
 -- 
 -- Autor: Walter Loetscher
+-- Version: v-6.9 - In der Liste "User Applications" des Senders steht beim
+--                  Namen nicht mehr zusaetzlich die Version (sie steht dort
+--                  schon in der Spalte "Version"; der Sender schnitt den
+--                  langen Namen ab). Wie bei den anderen calca-Apps. Menue
+--                  und Telemetriefenster heissen unveraendert
+--                  "calca-Plus v-6.9". Am Verhalten aendert sich nichts.
 -- Version: v-6.8 - metadata.lastUpdate der Export-Tabelle wird in jedem Loop
 --                  aufgefrischt (bisher nur, solange Strom floss oder
 --                  gespeichert wurde). Das neue Feld metadata.heartbeat =
@@ -127,7 +133,7 @@
 -- VERSIONS-KONSTANTEN (einzige Stelle für Versionsänderungen)
 -- ============================================================================
 
-local APP_VERSION = "v-6.8"
+local APP_VERSION = "v-6.9"
 local APP_NAME = "calca-Plus"
 local APP_TITLE = APP_NAME .. " " .. APP_VERSION
 local APP_AUTHOR = "Walter Loetscher"
@@ -5673,5 +5679,5 @@ return {
     loop = loop, 
     author = APP_AUTHOR, 
     version = APP_VERSION, 
-    name = APP_TITLE
+    name = APP_NAME
 }

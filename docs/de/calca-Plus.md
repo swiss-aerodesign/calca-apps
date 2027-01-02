@@ -2,7 +2,7 @@
 
 [← Alle Apps](../../README.md) · [Installation](installation.md) · [Grundlagen und Eingabeformular](klassische-apps.md) · [English](../en/calca-Plus.md)
 
-**Version v-6.8**
+**Version v-6.9**
 
 ## Download
 

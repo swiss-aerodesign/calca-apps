@@ -2,7 +2,7 @@
 
 [← All apps](../../README.en.md) · [Installation](installation.md) · [Basics and input form](classic-apps.md) · [Deutsch](../de/calca-Plus.md)
 
-**Version v-6.8**
+**Version v-6.9**
 
 ## Download
 

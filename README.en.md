@@ -23,7 +23,7 @@ They calculate the remaining capacity of the drive from the throttle position an
 | App | Purpose | Transmitters | Version |
 |---|---|---|---|
 | [calca&#8209;Elec](docs/en/calca-Elec.md) | Remaining capacity for electric models | colour display only | v-8.2 |
-| [calca&#8209;Plus](docs/en/calca-Plus.md) | like calca-Elec, plus a voltage sensor and optionally a current sensor | 2nd generation onwards (colour display) | v-6.8 |
+| [calca&#8209;Plus](docs/en/calca-Plus.md) | like calca-Elec, plus a voltage sensor and optionally a current sensor | 2nd generation onwards (colour display) | v-6.9 |
 | [calca&#8209;Fuel](docs/en/calca-Fuel.md) | Consumption calculation for methanol, petrol and turbines | colour display only (DS/DC-16 II, 24, 24 II) | v-2.3 |
 
 ### Special apps

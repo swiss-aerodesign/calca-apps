@@ -6,6 +6,6 @@ calca-Fuel v-2.3
 calca-Gas v-5.2
 calca-Log v-2.1
 calca-Peak v-2.0
-calca-Plus v-6.8
+calca-Plus v-6.9
 calca-Spd v-1.5
 calca-Wat v-1.1

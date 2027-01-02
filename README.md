@@ -23,7 +23,7 @@ Sie berechnen die Restkapazität des Antriebs aus der Stellung der Drossel und g
 | App | Zweck | Sender | Version |
 |---|---|---|---|
 | [calca&#8209;Elec](docs/de/calca-Elec.md) | Restkapazität für Elektromodelle | nur Farbdisplay | v-8.2 |
-| [calca&#8209;Plus](docs/de/calca-Plus.md) | wie calca-Elec, dazu mit Spannungssensor und optional Stromsensor | ab 2. Generation (Farbdisplay) | v-6.8 |
+| [calca&#8209;Plus](docs/de/calca-Plus.md) | wie calca-Elec, dazu mit Spannungssensor und optional Stromsensor | ab 2. Generation (Farbdisplay) | v-6.9 |
 | [calca&#8209;Fuel](docs/de/calca-Fuel.md) | Verbrauchsberechnung für Methanol, Benzin und Turbinen | nur Farbdisplay (DS/DC-16 II, 24, 24 II) | v-2.3 |
 
 ### Spezial-Apps
